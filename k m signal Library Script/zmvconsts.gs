@@ -25,7 +25,7 @@ static class ZmvAls
     }
 };
 
-static class ZmvLenseTypes
+static class ZmvLenseType
 {
     public define string scB  = "c_blue";
     public define string scR  = "c_red";
@@ -39,7 +39,7 @@ static class ZmvLenseTypes
     public define string scWW = "c_white_white";
 };
 
-static class ZmvSignalTypes
+static class ZmvSignalType
 {
     //Signal types
     public define int R   = 0;
@@ -57,18 +57,18 @@ static class ZmvSignalTypes
 
     public int FromString(string type) 
     {
-        if (type == "R")   return ZmvSignalTypes.R;
-        if (type == "RY")  return ZmvSignalTypes.RY;
-        if (type == "Y")   return ZmvSignalTypes.Y;
-        if (type == "YG")  return ZmvSignalTypes.YG;
-        if (type == "G")   return ZmvSignalTypes.G;
-        if (type == "W")   return ZmvSignalTypes.W;
-        if (type == "YY")  return ZmvSignalTypes.YY;
-        if (type == "YfY") return ZmvSignalTypes.YfY;
-        if (type == "WW")  return ZmvSignalTypes.WW;
-        if (type == "B")   return ZmvSignalTypes.B;
-        if (type == "Off") return ZmvSignalTypes.Off;
-        if (type == "Yf")  return ZmvSignalTypes.Yf;
+        if (type == "R")   return R;
+        if (type == "RY")  return RY;
+        if (type == "Y")   return Y;
+        if (type == "YG")  return YG;
+        if (type == "G")   return G;
+        if (type == "W")   return W;
+        if (type == "YY")  return YY;
+        if (type == "YfY") return YfY;
+        if (type == "WW")  return WW;
+        if (type == "B")   return B;
+        if (type == "Off") return Off;
+        if (type == "Yf")  return Yf;
         return -1;
     }
 };
@@ -107,18 +107,18 @@ static class ZmvSignalExTypes
 
         if (_cache.size() == 0)
 		{
-			_cache[ZmvSignalTypes.R] 	= ZmvSignalExTypes.R;
-			_cache[ZmvSignalTypes.RY] 	= ZmvSignalExTypes.RY;
-			_cache[ZmvSignalTypes.Y] 	= ZmvSignalExTypes.Y;				
-			_cache[ZmvSignalTypes.YG]   = ZmvSignalExTypes.YG;
-			_cache[ZmvSignalTypes.G] 	= ZmvSignalExTypes.G;
-			_cache[ZmvSignalTypes.W] 	= ZmvSignalExTypes.W;
-			_cache[ZmvSignalTypes.YY] 	= ZmvSignalExTypes.YY;
-			_cache[ZmvSignalTypes.YfY] 	= ZmvSignalExTypes.YfY;
-			_cache[ZmvSignalTypes.WW] 	= ZmvSignalExTypes.WW;
-			_cache[ZmvSignalTypes.B] 	= ZmvSignalExTypes.B;
-			_cache[ZmvSignalTypes.Off] 	= ZmvSignalExTypes.BLACK;
-			_cache[ZmvSignalTypes.Yf] 	= ZmvSignalExTypes.Yf;
+			_cache[ZmvSignalType.R] 	= ZmvSignalExTypes.R;
+			_cache[ZmvSignalType.RY] 	= ZmvSignalExTypes.RY;
+			_cache[ZmvSignalType.Y] 	= ZmvSignalExTypes.Y;				
+			_cache[ZmvSignalType.YG]   = ZmvSignalExTypes.YG;
+			_cache[ZmvSignalType.G] 	= ZmvSignalExTypes.G;
+			_cache[ZmvSignalType.W] 	= ZmvSignalExTypes.W;
+			_cache[ZmvSignalType.YY] 	= ZmvSignalExTypes.YY;
+			_cache[ZmvSignalType.YfY] 	= ZmvSignalExTypes.YfY;
+			_cache[ZmvSignalType.WW] 	= ZmvSignalExTypes.WW;
+			_cache[ZmvSignalType.B] 	= ZmvSignalExTypes.B;
+			_cache[ZmvSignalType.Off] 	= ZmvSignalExTypes.BLACK;
+			_cache[ZmvSignalType.Yf] 	= ZmvSignalExTypes.Yf;
 		}
 		if (type >= 0 and _cache.size() > type) return _cache[type];
 		return ZmvSignalExTypes.R;					

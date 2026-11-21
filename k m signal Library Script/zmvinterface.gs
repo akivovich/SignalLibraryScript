@@ -1,9 +1,37 @@
 include "zmvSignalInterface.gs"
 
+//#region ZmvLensesData ===================================================================================
+class ZmvLensesData
+{
+    string/*ZmvLenseType*/[] m_lenses = new string[0];
+
+    public string/*ZmvLenseType*/[] GetLenses() { return m_lenses; }
+
+    bool lenseExists(string/*ZmvLenseType*/ lense)
+    {
+        int i, len = m_lenses.size();
+        for (i = 0; i < len; i++)
+        {
+            if (m_lenses[i] == lense)
+                return true;
+        }
+        return false;
+    }
+
+    public void AddLense(string/*ZmvLenseType*/ lense)
+	{ 
+		if (!lenseExists(lense))
+			m_lenses[m_lenses.size()] = lense;
+	}
+};
+//#endregion
+
 class ZmvInterface
 {
-    public void Init(Asset asset) {}    
-    public void Init(ZmvSignalInterface signal, Soup config) {}    
+    public define int MAX_FREE_BLOCKS = 10;
+
+    public void Init(Asset asset) {}
+    public void Init(ZmvSignalInterface signal, Soup config) {}
     public void GetProperties(Soup db) {}
     public void SetProperties(Soup db) {}
     public string[] GetAllLenses() { return new string[0]; }
@@ -12,9 +40,13 @@ class ZmvInterface
     public bool IsRepeaterLib() { return false; }
     public int  GetFreeBlocksCount() { return 0; }
     public ZmvMarker GetPathMarker() { return null; }
-	
-    public void TurnOnInvitationSignal(Message msg) {}    
-    public void SetAutoblock(Message msg) {}    
+	public ZmvSignalInterface GetSignal() { return null; }
+
+	public bool IsDebug() { return false; }
+	public void Print(string method, string s) {}
+
+    public void TurnOnInvitationSignal(Message msg) {}
+    public void SetAutoblock(Message msg) {}
     public void SetPropagatedProperties(ZmvSignalInterface src, string par) {}
     public bool SetBlock(Train train, bool addToQueueIfBusy) {return false;}
     public void SetBlock(Message msg) {}
@@ -33,9 +65,9 @@ class ZmvInterface
     public string GetDescriptionHTML(StringTable ST, string content)  {return ""; }
  	public string GetPropertyType(string id) {return "string"; }
  	public string GetPropertyName(string id) {return ""; }
-    public string GetPropertyValue(string id)  {return ""; }	
+    public string GetPropertyValue(string id)  {return ""; }
     public string GetPropertiesContent(StringTable ST) {return "";}
-	public string GetViewDetails() {return "";}    
+	public string GetViewDetails() {return "";}
 
 	public string[] GetPropertyElementList(string id) { return new string[0]; }
     public void SetPropertyValue(string id, string val) {}
@@ -50,8 +82,17 @@ class ZmvInterface
     public void OnChangeFreeBlocksCount() {}
     public void UpdateSignalState() {}
 
-    public bool IsBlocked(Train train) {return true;}
-    public bool IsAutomated() {return true;}
+    public bool UseSignalType(int type) { return false; }
+    public bool IsLenseInConfig(Soup[] effects, string/*ZmvLenseType*/ lense) { return false; }
+    public void AddSignalType(int/*ZmvSignalType*/ signalType, ZmvLensesData data) {}
+    public bool GetAutoblockCur() { return false; }
+    public void SetAutoblock(bool autoblock) {}
+    public void SetAutoblockProp(bool autoblock) {} //Properties Editor method
+    public void SetMaxFreeBlocks(int maxFromFrqs) {}
+    public bool PropagateAutoblockIfNeed() { return false; }
+
+    public bool IsBlocked(Train train) { return true; }
+    public bool IsAutomated() { return true; }
 	public bool IsShuntMode() { return false;}
     public void Init() {}
 };

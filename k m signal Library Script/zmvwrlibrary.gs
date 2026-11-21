@@ -47,11 +47,6 @@ class ZmvBaseWRLibrary isclass ZmvBaseLibrary
 		}
 		if (m_bUseFrequenciesProp)
 		{
-			if (all or par == "fr0")
-			{
-                m_nFr0 = 0;
-				m_savedProperties.SetNamedTag("Fr0", m_nFr0);
-			}
 			if (all or par == "fr40")
 			{
 				m_savedProperties.SetNamedTag("Fr40", m_nFr40); 
@@ -83,7 +78,6 @@ class ZmvBaseWRLibrary isclass ZmvBaseLibrary
         if (!m_bContainsLenseB)
         {
             m_bAutoblockProp = m_bAutoblockCurrent = true;
-            m_nFr0 = 0;
         }
         		
         m_bUseFrequenciesProp = m_bUseFrequenciesProp and !m_bDepo;
@@ -94,10 +88,7 @@ class ZmvBaseWRLibrary isclass ZmvBaseLibrary
 	//#region Editor HTML =======================================================================
     string GetAlsCodesContentInt(StringTable ST)
     {
-        string content = "";
-        if (m_bContainsLenseB)
-            content = GetPropertyHTML("0", (string)m_nFr0, "Fr0", "fr0");
-		return content + GetPropertyHTML("40", (string)m_nFr40, "Fr40", "fr40");
+		return GetPropertyHTML("40", (string)m_nFr40, "Fr40", "fr40");
     }
 
     string GetAlsCodesContent(StringTable ST) 
@@ -147,7 +138,7 @@ class ZmvBaseWRLibrary isclass ZmvBaseLibrary
 	//#region Lenses state ======================================================================	
 	int  GetCurrentSpeedLimitByLensesState()
 	{
-		if (m_nLensesState != ZmvSignalTypes.R and !m_bPS)
+		if (m_nLensesState != ZmvSignalType.R and !m_bPS)
         {
             if (m_bDepo) return 20;
             return 40;
@@ -164,7 +155,7 @@ class ZmvBaseWRLibrary isclass ZmvBaseLibrary
 
     int  GetSignalStateByLensesState()
     {
-        if (m_nLensesState != ZmvSignalTypes.R and m_nLensesState != ZmvSignalTypes.RY and !m_bPS)
+        if (m_nLensesState != ZmvSignalType.R and m_nLensesState != ZmvSignalType.RY and !m_bPS)
 		{
             if (m_bDebug) Print("GetSignalStateByLensesState","YELLOW");
 			return m_signal.YELLOW;
@@ -182,7 +173,7 @@ class ZmvBaseWRLibrary isclass ZmvBaseLibrary
 		m_bDepo = options.GetNamedTagAsBool("depo", false);
    		m_bUseFrequenciesProp = !m_bDepo;
         if (m_bDebug) Print("Init", "depo="+m_bDepo+",m_bUseFrequenciesProp="+m_bUseFrequenciesProp);
-        m_nFr0 = m_nCurFr60 = m_nCurFr70 = m_nCurFr80 = 0;
+        m_nCurFr60 = m_nCurFr70 = m_nCurFr80 = 0;
         m_nFr40 = 1;
     } 
 	//#endregion
@@ -203,15 +194,15 @@ class ZmvWRLibrary isclass ZmvBaseWRLibrary
     //#region Manual Lenses State =====================================================    
     int  PropIdToLensesState(string id)
     {
-        if (id == "nameRY") return ZmvSignalTypes.RY;
-        if (id == "nameW")  return ZmvSignalTypes.W;
+        if (id == "nameRY") return ZmvSignalType.RY;
+        if (id == "nameW")  return ZmvSignalType.W;
         return inherited(id);
     }
     //#endregion 
 	//#region  Properties =======================================================================
     void RestorePropertiesInEditor()
 	{
-		if (m_savedProperties.HasNamedTag("n-use-w"))
+		if (m_savedProperties.GetIndexForNamedTag("n-use-w"))
 			m_nUseW = m_savedProperties.GetNamedTagAsInt("n-use-w");
 		inherited();
 	}
@@ -230,7 +221,7 @@ class ZmvWRLibrary isclass ZmvBaseWRLibrary
 	//#region Editor HTML =======================================================================    
     string GetCurrentStateDisplayValue(StringTable ST)
 	{
-		if (m_nLensesState == ZmvSignalTypes.W) return ST.GetString("signal-state-w");
+		if (m_nLensesState == ZmvSignalType.W) return ST.GetString("signal-state-w");
 		return inherited(ST);
 	}	
 
@@ -242,12 +233,12 @@ class ZmvWRLibrary isclass ZmvBaseWRLibrary
         if (m_bCanUseSemiRY)
         {
             contentUseSemiRY = GetUseSemiRYContentForEditor(ST, allPref);
-            contentUseRY = GetUseSignalPropertyHTML(ST.GetString("signal-use-ry"), "nameRY", IsManualLensesStateActive(ZmvSignalTypes.RY), null, null, "");
+            contentUseRY = GetUseSignalPropertyHTML(ST.GetString("signal-use-ry"), "nameRY", IsManualLensesStateActive(ZmvSignalType.RY), null, null, "");
         }
             
         return  contentUseSemiRY +
                 inherited(ST, allPref) +
-                GetUseSignalPropertyHTML(ST.GetString("signal-use-w"), "nameW", IsManualLensesStateActive(ZmvSignalTypes.W), m_nUseW, "useW", allPref) +
+                GetUseSignalPropertyHTML(ST.GetString("signal-use-w"), "nameW", IsManualLensesStateActive(ZmvSignalType.W), m_nUseW, "useW", allPref) +
                 contentUseRY;
     }
 
@@ -274,7 +265,7 @@ class ZmvWRLibrary isclass ZmvBaseWRLibrary
     //#region Main process ======================================================================
     int  CalcFreeBlocks() //mute
     {
-        if (m_nLensesManualState == ZmvSignalTypes.W) return m_nUseW;
+        if (m_nLensesManualState == ZmvSignalType.W) return m_nUseW;
         int freeBlocks = 0;
         if (m_bSemiAutoCurrent and m_bUseSemiRY) 
         {
@@ -299,8 +290,8 @@ class ZmvWRLibrary isclass ZmvBaseWRLibrary
 	//#region Lenses state ======================================================================	
     int  GetNewLensesStateByFreeBlocks()
     {
-        if (m_nUseW > 0 and m_nFreeBlocks >= m_nUseW) return ZmvSignalTypes.W;
-        return ZmvSignalTypes.R;
+        if (m_nUseW > 0 and m_nFreeBlocks >= m_nUseW) return ZmvSignalType.W;
+        return ZmvSignalType.R;
     }
 	//#endregion
 	//#region Init ==============================================================================
@@ -310,16 +301,16 @@ class ZmvWRLibrary isclass ZmvBaseWRLibrary
 		if (m_bDebug) Print("InitLenseTypes","");
 
         Soup[] effects = getEffectsConfigs(config);        
-        ZmvLensesData lenseCur;
-        bool bY = IsLenseInConfig(effects, ZmvLenseTypes.scY);
+        bool bY = IsLenseInConfig(effects, ZmvLenseType.scY);
         if (bY)
         {        
-            lenseCur = new ZmvLensesData();
-            lenseCur.addLense(ZmvLenseTypes.scR);
-            lenseCur.addLense(ZmvLenseTypes.scY);
-            m_lenseTypes[ZmvSignalTypes.RY] = lenseCur;
-            m_allLenses.addLense(ZmvLenseTypes.scY);
-            if (m_bDebug) Print("InitLenseTypes","ZmvSignalTypes.RY, m_allLenses.getLenses().size()="+m_allLenses.getLenses().size());
+            ZmvLensesData lenseCur = new ZmvLensesData();
+            lenseCur.AddLense(ZmvLenseType.scR);
+            lenseCur.AddLense(ZmvLenseType.scY);
+            //m_signalTypes[ZmvSignalType.RY] = lenseCur;
+            //m_allLenses.AddLense(ZmvLenseType.scY);
+            AddSignalType(ZmvSignalType.RY, lenseCur);
+            if (m_bDebug) Print("InitLenseTypes","ZmvSignalType.RY, m_allLenses.GetLenses().size()="+m_allLenses.GetLenses().size());
         }
     }
 
@@ -346,14 +337,14 @@ class ZmvYRLibrary isclass ZmvBaseWRLibrary
     //#region Manual Lenses State =====================================================
     int  PropIdToLensesState(string id)
     {
-        if (id == "nameYf") return ZmvSignalTypes.Yf;
+        if (id == "nameYf") return ZmvSignalType.Yf;
         return inherited(id);
     }
     //#endregion 
     //#region Main process =============================================================
     int  CalcFreeBlocks() //mute
     {
-        if (m_nLensesManualState == ZmvSignalTypes.Yf) return m_nUseYf; 
+        if (m_nLensesManualState == ZmvSignalType.Yf) return m_nUseYf; 
         return inherited();
     }
 
@@ -367,7 +358,7 @@ class ZmvYRLibrary isclass ZmvBaseWRLibrary
 	//#region  Properties =======================================================================
     void RestorePropertiesInEditor()
 	{
-		if (m_savedProperties.HasNamedTag("n-use-yf"))
+		if (m_savedProperties.GetIndexForNamedTag("n-use-yf"))
 			m_nUseYf = m_savedProperties.GetNamedTagAsInt("n-use-yf");
 		inherited();
 	}
@@ -387,7 +378,7 @@ class ZmvYRLibrary isclass ZmvBaseWRLibrary
     string GetUseSignalsContentForEditor(StringTable ST, string allPref)
     {
         return  inherited(ST, allPref) +
-                GetUseSignalPropertyHTML(ST.GetString("signal-use-yf"), "nameYf", IsManualLensesStateActive(ZmvSignalTypes.Yf), m_nUseYf, "useYf", allPref);
+                GetUseSignalPropertyHTML(ST.GetString("signal-use-yf"), "nameYf", IsManualLensesStateActive(ZmvSignalType.Yf), m_nUseYf, "useYf", allPref);
     }
 
     public string GetPropertyType(string id)
@@ -413,7 +404,7 @@ class ZmvYRLibrary isclass ZmvBaseWRLibrary
 	//#region Lenses state========================================================================    
 	string GetCurrentStateDisplayValue(StringTable ST)
 	{
-		if (m_nLensesState == ZmvSignalTypes.Yf)
+		if (m_nLensesState == ZmvSignalType.Yf)
 		{
 			return ST.GetString("signal-state-y") + ST.GetString("signal-state-blink");
 		}				
@@ -422,13 +413,13 @@ class ZmvYRLibrary isclass ZmvBaseWRLibrary
 	
     int  GetSignalStateByLensesState()
     {
-        if (m_nLensesState ==  ZmvSignalTypes.Yf) return m_signal.YELLOW;        
+        if (m_nLensesState ==  ZmvSignalType.Yf) return m_signal.YELLOW;        
         return inherited();
     }
 	
     int  GetNewLensesStateByFreeBlocks()
     {
-        if (m_nUseYf > 0 and m_nFreeBlocks >= m_nUseYf) return ZmvSignalTypes.Yf;
+        if (m_nUseYf > 0 and m_nFreeBlocks >= m_nUseYf) return ZmvSignalType.Yf;
         return inherited();
     }
 	//#endregion
@@ -439,15 +430,15 @@ class ZmvYRLibrary isclass ZmvBaseWRLibrary
 		if (m_bDebug) Print("InitLenseTypes","");
 
         Soup[] effects = getEffectsConfigs(config);        
-        ZmvLensesData lenseCur;
-        bool bYf = IsLenseInConfig(effects, ZmvLenseTypes.scYf);
+        bool bYf = IsLenseInConfig(effects, ZmvLenseType.scYf);
         if (bYf)
         {        
-            lenseCur = new ZmvLensesData();
-            lenseCur.addLense(ZmvLenseTypes.scYf);
-            m_lenseTypes[ZmvSignalTypes.Yf] = lenseCur;
-            m_allLenses.addLense(ZmvLenseTypes.scYf);
-            if (m_bDebug) Print("InitLenseTypes","ZmvSignalTypes.Yf, m_allLenses.getLenses().size()="+m_allLenses.getLenses().size());
+            ZmvLensesData lenseCur = new ZmvLensesData();
+            lenseCur.AddLense(ZmvLenseType.scYf);
+            //m_signalTypes[ZmvSignalType.Yf] = lenseCur;
+            //m_allLenses.AddLense(ZmvLenseType.scYf);
+            AddSignalType(ZmvSignalType.Yf, lenseCur);
+            if (m_bDebug) Print("InitLenseTypes","ZmvSignalType.Yf, m_allLenses.GetLenses().size()="+m_allLenses.GetLenses().size());
         }
     }
 
@@ -476,14 +467,14 @@ class ZmvWRWLibrary isclass ZmvWRLibrary
     //#region Manual Lenses State =====================================================
     int  PropIdToLensesState(string id)
     {
-        if (id == "nameWW") return ZmvSignalTypes.WW;
+        if (id == "nameWW") return ZmvSignalType.WW;
         return inherited(id);
     }
     //#endregion 
     //#region Main process =============================================================
     int  CalcFreeBlocks() //mute
     {
-        if (m_nLensesManualState == ZmvSignalTypes.WW) return m_nUseWW;
+        if (m_nLensesManualState == ZmvSignalType.WW) return m_nUseWW;
         return inherited();
     }
 
@@ -497,7 +488,7 @@ class ZmvWRWLibrary isclass ZmvWRLibrary
 	//#region  Properties =======================================================================
     void RestorePropertiesInEditor()
 	{
-		if (m_savedProperties.HasNamedTag("n-use-ww"))
+		if (m_savedProperties.GetIndexForNamedTag("n-use-ww"))
 			m_nUseWW = m_savedProperties.GetNamedTagAsInt("n-use-ww");
 		inherited();
 	}
@@ -517,7 +508,7 @@ class ZmvWRWLibrary isclass ZmvWRLibrary
     string GetUseSignalsContentForEditor(StringTable ST, string allPref)
     {
         return  inherited(ST, allPref) +
-                GetUseSignalPropertyHTML(ST.GetString("signal-use-ww"), "nameWW", IsManualLensesStateActive(ZmvSignalTypes.WW), m_nUseWW, "useWW", allPref);
+                GetUseSignalPropertyHTML(ST.GetString("signal-use-ww"), "nameWW", IsManualLensesStateActive(ZmvSignalType.WW), m_nUseWW, "useWW", allPref);
     }
 
     public string GetPropertyType(string id)
@@ -543,27 +534,27 @@ class ZmvWRWLibrary isclass ZmvWRLibrary
 	//#region Lenses state========================================================================    
 	string GetCurrentStateDisplayValue(StringTable ST)
 	{
-		if (m_nLensesState == ZmvSignalTypes.WW)
+		if (m_nLensesState == ZmvSignalType.WW)
 		{
-			return ST.GetString("signal-state-ww");
+			return ST.GetString("signal-state-w") + " + " + ST.GetString("signal-state-w");
 		}				
 		return inherited(ST);
 	}	
 	
     int  GetSignalStateByLensesState()
     {
-        if (m_nLensesState ==  ZmvSignalTypes.WW) return m_signal.YELLOW;        
+        if (m_nLensesState ==  ZmvSignalType.WW) return m_signal.YELLOW;        
         return inherited();
     }
 	
     int  GetNewLensesStateByFreeBlocks()
     {
-        if (m_bMain and m_nUseWW > 0 and m_nFreeBlocks >= m_nUseWW) return ZmvSignalTypes.WW;
-        if (m_nUseW and m_nFreeBlocks >= m_nUseW) return ZmvSignalTypes.W;
-        return ZmvSignalTypes.R;
+        if (m_bMain and m_nUseWW > 0 and m_nFreeBlocks >= m_nUseWW) return ZmvSignalType.WW;
+        if (m_nUseW and m_nFreeBlocks >= m_nUseW) return ZmvSignalType.W;
+        return ZmvSignalType.R;
     }
 	//#endregion
-	//#region Init ==============================================================================    	
+	//#region Init ==============================================================================
     void InitLenseTypes(Soup config)
     {        
         inherited(config);
@@ -571,18 +562,18 @@ class ZmvWRWLibrary isclass ZmvWRLibrary
 
         Soup[] effects = getEffectsConfigs(config);
         
-        ZmvLensesData lenseCur;
-        bool bW  = IsLenseInConfig(effects, ZmvLenseTypes.scW), 
-             bWW = IsLenseInConfig(effects, ZmvLenseTypes.scWW);
+        bool bW  = IsLenseInConfig(effects, ZmvLenseType.scW), 
+             bWW = IsLenseInConfig(effects, ZmvLenseType.scWW);
 
         if (bW and bWW)
         {        
-            lenseCur = new ZmvLensesData();
-            lenseCur.addLense(ZmvLenseTypes.scW);
-            lenseCur.addLense(ZmvLenseTypes.scWW);
-            m_lenseTypes[ZmvSignalTypes.WW] = lenseCur;
-            m_allLenses.addLense(ZmvLenseTypes.scWW);
-            if (m_bDebug) Print("InitLenseTypes","ZmvSignalTypes.WW, m_allLenses.getLenses().size()="+m_allLenses.getLenses().size());
+            ZmvLensesData lenseCur = new ZmvLensesData();
+            lenseCur.AddLense(ZmvLenseType.scW);
+            lenseCur.AddLense(ZmvLenseType.scWW);
+            //m_signalTypes[ZmvSignalType.WW] = lenseCur;
+            //m_allLenses.AddLense(ZmvLenseType.scWW);
+            AddSignalType(ZmvSignalType.WW, lenseCur);
+            if (m_bDebug) Print("InitLenseTypes","ZmvSignalType.WW, m_allLenses.GetLenses().size()="+m_allLenses.GetLenses().size());
         }
     }
 	//#endregion

@@ -102,7 +102,7 @@ class ZmvSignal isclass ZmvSignalInterface
     void hideAllLenses()
     {
         if (m_bDebug) Print("hideAllLenses", "");
-        ZmvLenses.HideLenses(me, m_allLenses);    
+        ZmvLenses.HideLenses(me, m_allLenses);
     }
 
     void showLenses(string[] lenses)
@@ -430,7 +430,7 @@ if (m_bDebug) Print("GetPropertyName","id="+id);
     {
 		if (m_bDebug) Print("GetLensesState", "");
         if (m_signalLibrary) return m_signalLibrary.GetZmvLensesState();
-        return ZmvSignalTypes.R;
+        return ZmvSignalType.R;
     }
 
     public int GetFreeBlocksCount()

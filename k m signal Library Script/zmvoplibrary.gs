@@ -64,7 +64,7 @@ class ZmvBaseOPLibrary isclass ZmvBaseLibrary
 
 	void UpdateLensesState(bool force)
 	{
-		m_nLensesState = ZmvSignalTypes.R;
+		m_nLensesState = ZmvSignalType.R;
 		if (force) ShowLenses();
 	}
 
@@ -142,11 +142,11 @@ class ZmvDOPLibrary isclass ZmvBaseOPLibrary
 		int cur = m_nLensesState;
 		if (m_nLensesManualState < 0)
 		{
-			if (!m_enteredTrain) m_nLensesState = ZmvSignalTypes.Off;
+			if (!m_enteredTrain) m_nLensesState = ZmvSignalType.Off;
 			else 
 			{
-				if (m_bNextVehicle or !m_nextObject) m_nLensesState = ZmvSignalTypes.R;
-				else								 m_nLensesState = ZmvSignalTypes.Off;
+				if (m_bNextVehicle or !m_nextObject) m_nLensesState = ZmvSignalType.R;
+				else								 m_nLensesState = ZmvSignalType.Off;
 			}
 		}
 		else 
@@ -164,13 +164,13 @@ class ZmvDOPLibrary isclass ZmvBaseOPLibrary
 
 	int  GetCurrentSpeedLimit()
 	{
-		if (m_nLensesState == ZmvSignalTypes.Off) return 20;
+		if (m_nLensesState == ZmvSignalType.Off) return 20;
 		return 0;
 	}
 
 	int  GetSignalStateByLensesState()
     {
-		if (m_nLensesState == ZmvSignalTypes.Off) return m_signal.YELLOW;
+		if (m_nLensesState == ZmvSignalType.Off) return m_signal.YELLOW;
 		return m_signal.RED;
 	}
 
