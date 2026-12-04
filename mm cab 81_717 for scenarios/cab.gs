@@ -259,43 +259,43 @@ class Cab isclass DefaultLocomotiveCabin
 	{
 		if (m_arsOchChanged)
 		{
-			Print("SetArsOch:"+m_arsOch);
+			//Print("SetArsOch:"+m_arsOch);
 			m_arsOchChanged = false;
 			SetMeshVisible("lamp_04", m_arsOch, 0.3);
 		} 
 		if (m_ars0Changed)
 		{
-			Print("SetArs0:"+m_ars0);
+			//Print("SetArs0:"+m_ars0);
 			m_ars0Changed = false;
 			SetMeshVisible("lamp_0", m_ars0, 0.3);
 		} 
 		if (m_ars4Changed)
 		{
-			Print("SetArs4:"+m_ars4);
+			//Print("SetArs4:"+m_ars4);
 			m_ars4Changed = false;
 			SetMeshVisible("lamp_40", m_ars4, 0.3);
 		} 
 		if (m_ars6Changed)
 		{
-			Print("SetArs6:"+m_ars6);
+			//Print("SetArs6:"+m_ars6);
 			m_ars6Changed = false;
 			SetMeshVisible("lamp_60", m_ars6, 0.3);
 		} 
 		if (m_ars7Changed)
 		{
-			Print("SetArs7:"+m_ars7);
+			//Print("SetArs7:"+m_ars7);
 			m_ars7Changed = false;
 			SetMeshVisible("lamp_70", m_ars7, 0.3);
 		} 
 		if (m_ars8Changed)
 		{
-			Print("SetArs8:"+m_ars8);
+			//Print("SetArs8:"+m_ars8);
 			m_ars8Changed = false;
 			SetMeshVisible("lamp_80", m_ars8, 0.3);
 		}
 		if (m_rsChanged)
 		{
-			Print("SetRS:"+m_rs);
+			//Print("SetRS:"+m_rs);
 			m_rsChanged= false;
 			SetMeshVisible("lamp_rs", m_rs, 0.1);
 		}
@@ -1396,7 +1396,7 @@ Interface.Print("KB=" + kv_pos +
 		MapObject mo;
 		float distance;
 		int  alsCode = -1, alsCode_next = -1;
-		bool autoblock, rs, ps;
+		bool autoblock, rs, ps, nofr;
 		bool isFrontmost;
 		Locomotive curLoco;
 		Signal signal;
@@ -1449,8 +1449,9 @@ Interface.Print("KB=" + kv_pos +
 						Soup props = mo.GetProperties();
 						if (props.GetNamedTag("MSig-type") != "" and !props.GetNamedTagAsBool("repeater", false))
 						{
-							bSignal = true;
 							signal = cast<Signal>(mo);
+							if (!signal) continue;
+							bSignal = true;
 							if (signal != m_nextSignal) 
 							{
 								alsCode = alsCode_next;
@@ -1465,13 +1466,21 @@ Interface.Print("KB=" + kv_pos +
 							else 
 							{
 								alsCode_next = props.GetNamedTagAsInt("MSig-als-fq");
-								ps = props.GetNamedTagAsBool("ps");
-								if (!ps and distance < 1) alsCode = alsCode_next;
+								if (alsCode_next == ALS_OC and alsCode >= ALS_40 and signal.GetSignalState() == signal.RED)
+									alsCode_next = ALS_0;
+								ps = props.GetNamedTagAsBool("ps", false);
+								nofr = props.GetNamedTagAsBool("no-fr", false);
+								if (!ps) 
+								{
+									int  midLength = curLoco.GetLength() / 2;
+									if (distance - midLength  < 1) alsCode = alsCode_next;
+								}
 								autoblock = props.GetNamedTagAsInt("autoblock");
 								//Print("props::alsCode="+alsCode+",alsCode_next="+alsCode_next+",autoblock="+autoblock+",signal="+signal.GetName()+",distance="+GSTS.GetDistance());
 								if (!m_arsStopping) 
 								{
-									m_speedLimit = CalcSpeedLimit(alsCode, alsCode_next, ps);
+									if (nofr) m_speedLimit = Math.Max(signal.GetSpeedLimit() * Train.MPH_TO_KPH, 20); 
+									else	  m_speedLimit = CalcSpeedLimit(alsCode, alsCode_next, ps);
 									//Print("m_speedLimit="+m_speedLimit);
 								}
 							}							
@@ -1714,7 +1723,7 @@ Interface.Print("KB=" + kv_pos +
 						delta = -delta;
 					}
 					if (delta > -0.01 and delta < 0.01) delta = 0;
-Print("SimpleModeThread:delta="+delta);
+//Print("SimpleModeThread:delta="+delta);
 					if (delta > 0)
 					{
 						if (delta > 0.2) newValue = 3;
@@ -1975,16 +1984,16 @@ Print("OnHeadlights:"+m_train.GetHeadlightState());
 
 	void OpenDoors(bool right) 
 	{
-Print("OpenDoors:right="+right+",cd.doors_locked="+cd.doors_locked+",IsReverserNeutral()="+IsReverserNeutral());
+//Print("OpenDoors:right="+right+",cd.doors_locked="+cd.doors_locked+",IsReverserNeutral()="+IsReverserNeutral());
 		if (!(cd.doors_locked or IsReverserNeutral()))
 		{
 			if (right) 
 			{				
-Print("OpenDoors:cd.doorright_open="+cd.doorright_open+",cd.left_right="+cd.left_right);
+//Print("OpenDoors:cd.doorright_open="+cd.doorright_open+",cd.left_right="+cd.left_right);
 				if (!cd.doorright_open and cd.left_right)
 				{
 					cd.doorright_open = true;
-Print("OpenDoors::send::OpenDoorsRight");
+//Print("OpenDoors::send::OpenDoorsRight");
 					DoorsOperate(true, true);
 					SetLsd(false);
 					PushDoorsStateToOpposite();
@@ -1993,11 +2002,11 @@ Print("OpenDoors::send::OpenDoorsRight");
 			}
 			else //left
 			{
-Print("OpenDoors:cd.doorleft_open="+cd.doorleft_open+",cd.left_right="+cd.left_right);
+//Print("OpenDoors:cd.doorleft_open="+cd.doorleft_open+",cd.left_right="+cd.left_right);
 				if (!cd.doorleft_open and !cd.left_right) 
 				{
 					cd.doorleft_open = true;
-Print("OpenDoors::send::OpenDoorsLeft");
+//Print("OpenDoors::send::OpenDoorsLeft");
 //Print("OpenDoors:PostOpenLeft");
 					DoorsOperate(true, false);
 					SetLsd(false);
@@ -2016,7 +2025,7 @@ Print("OpenDoors::send::OpenDoorsLeft");
 	
 	void SvetSalonChanged()
 	{
-		Print("SvetSalonChanged:m_cyriLoco="+!!m_cyriLoco+",cd.svet_salon="+cd.svet_salon+",cd.m_simpleMode="+cd.m_simpleMode);
+		//Print("SvetSalonChanged:m_cyriLoco="+!!m_cyriLoco+",cd.svet_salon="+cd.svet_salon+",cd.m_simpleMode="+cd.m_simpleMode);
 		if (cd.m_simpleMode or !m_cyriLoco) return;
 		if (cd.AKB and cd.svet_salon)
 			PostMessageToVehicles("salon_on");
@@ -2026,7 +2035,7 @@ Print("OpenDoors::send::OpenDoorsLeft");
 
 	void FaryChanged()
 	{
-		Print("FaryChanged:m_cyriLoco="+!!m_cyriLoco+",cd.fary="+cd.fary+",cd.m_simpleMode="+cd.m_simpleMode);
+		//Print("FaryChanged:m_cyriLoco="+!!m_cyriLoco+",cd.fary="+cd.fary+",cd.m_simpleMode="+cd.m_simpleMode);
 		if (cd.m_simpleMode) return;
 		if (m_cyriLoco) 
 		{
@@ -2097,7 +2106,7 @@ Print("OpenDoors::send::OpenDoorsLeft");
 	void BpsnChanged()
 	{
 		Check_Main_State();
-Print("BpsnChanged:"+cd.AKB+",cd.BPSN="+cd.BPSN);
+//Print("BpsnChanged:"+cd.AKB+",cd.BPSN="+cd.BPSN);
 		if (cd.BPSN) 
 		{	
 			RealisticModeThread();
@@ -2143,7 +2152,7 @@ Print("BpsnChanged:"+cd.AKB+",cd.BPSN="+cd.BPSN);
 	
 	void SetPowerOn()
 	{
-Print("SetPowerOn");
+//Print("SetPowerOn");
 		if (!cd.AKB)
 		{
 			GetNamedControl("batarei").SetValue(1);
@@ -2267,7 +2276,7 @@ Print("SetPowerOn");
 		if (cd.m_simpleMode) SetSimpleMode(false);		
 		
 		string name = p_control.GetName();
-Print("UserSetControl:" + name + ", p_value="+p_value);
+//Print("UserSetControl:" + name + ", p_value="+p_value);
 		if (name == "throttle_lever2" and kv_pos == -1)  LockKB();
 		else if (name == "throttle_lever2") 
 		{
@@ -2549,7 +2558,7 @@ Print("UserSetControl:" + name + ", p_value="+p_value);
 
 	void OpenDoorsByCommand(bool right)
 	{
-		Print("OpenDoorsByCommand:right="+right);
+		//Print("OpenDoorsByCommand:right="+right);
 
 		if (!cd.AKB or loco.GetEngineSetting("reverser") == Train.TRACTION_NEUTRAL) return;
 		if (cd.doors_locked)
@@ -2590,7 +2599,7 @@ Print("UserSetControl:" + name + ", p_value="+p_value);
 	
 	void CloseDoorsByCommand() 
 	{
-		Print("CloseDoorsByCommand");
+		//Print("CloseDoorsByCommand");
 
 		if (!cd.AKB or loco.GetEngineSetting("reverser") == Train.TRACTION_NEUTRAL) return;
 		if (!cd.doors_locked)
@@ -2665,7 +2674,7 @@ Print("UserSetControl:" + name + ", p_value="+p_value);
 		
 	void OnMessageFromTrain(Message msg) 
 	{
-Print("OnMessageFromTrain:"+msg.major+","+msg.minor);
+//Print("OnMessageFromTrain:"+msg.major+","+msg.minor);
 		if (loco != m_train.GetFrontmostLocomotive()) return;		
 		string cmd = msg.minor;
 		if (cmd == "NotifyHeadlights") 		  OnHeadlights();

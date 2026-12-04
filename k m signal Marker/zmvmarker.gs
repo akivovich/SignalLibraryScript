@@ -13,7 +13,7 @@ class ZmvMarker isclass TrackMark
 	define int MAX_FREE_BLOCKS = 10;
 
     bool m_bIsMRM, m_bIsMRC, m_bIsMRT, m_bIsMRS;
-	int m_nFr0, m_nFr40, m_nFr60, m_nFr70, m_nFr80;
+	int m_nFr40, m_nFr60, m_nFr70, m_nFr80;
 	bool m_bUseFrequencies;
 	Soup m_soup = null;
 	bool m_handler = false;
@@ -150,17 +150,15 @@ class ZmvMarker isclass TrackMark
 		if (!alsoCodes) return;
 		if (m_bIsMRS or m_bIsMRT)
 		{
-			m_nFr0 = 1;
 			m_nFr40 = 2;
 			m_nFr60 = m_nFr70 = m_nFr80 = 0;
 		}
 		else if (m_bIsMRC)
 		{
-			m_nFr0 = m_nFr40 = m_nFr60 = m_nFr70 = m_nFr80 = 0;
+			m_nFr40 = m_nFr60 = m_nFr70 = m_nFr80 = 0;
 		}
 		else //if (m_bIsMRM)
 		{
-			m_nFr0  = 1;
 			m_nFr40 = 2;
 			m_nFr60 = 3;
 			m_nFr70 = 4;
@@ -190,7 +188,6 @@ class ZmvMarker isclass TrackMark
 		sp.SetNamedTag("rIndex",  m_nRouteIndex); 
 		sp.SetNamedTag("rIndex2", m_nRouteIndex2); 
 		sp.SetNamedTag("usefr", m_bUseFrequencies);
-		sp.SetNamedTag("fr0",   m_nFr0);
 		sp.SetNamedTag("fr40",  m_nFr40);
 		sp.SetNamedTag("fr60",  m_nFr60);
 		sp.SetNamedTag("fr70",  m_nFr70);
@@ -235,7 +232,6 @@ class ZmvMarker isclass TrackMark
 				m_sMRNRoute2 = "";
 			
 			m_bUseFrequencies = db.GetNamedTagAsBool("usefr", true);
-			m_nFr0   = db.GetNamedTagAsInt("fr0",  1);
 			m_nFr40  = db.GetNamedTagAsInt("fr40", 2);
 			m_nFr60  = db.GetNamedTagAsInt("fr60", 3);
 			m_nFr70  = db.GetNamedTagAsInt("fr70", 4);
@@ -284,7 +280,6 @@ class ZmvMarker isclass TrackMark
 
 		if (m_bUseFrequencies)
 			content = content +
-                getPropertyHTML("0",  m_nFr0,  "m_nFr0")  +
                 getPropertyHTML("40", m_nFr40, "m_nFr40") +
                 getPropertyHTML("60", m_nFr60, "m_nFr60") +
                 getPropertyHTML("70", m_nFr70, "m_nFr70") +
@@ -334,7 +329,6 @@ class ZmvMarker isclass TrackMark
 
 	public string GetPropertyValue(string id) 
 	{
-		if (id == "m_nFr0")  return (string)m_nFr0;
 		if (id == "m_nFr40") return (string)m_nFr40;
 		if (id == "m_nFr60") return (string)m_nFr60;
 		if (id == "m_nFr70") return (string)m_nFr70; 
@@ -397,11 +391,10 @@ class ZmvMarker isclass TrackMark
 	public void SetPropertyValue(string id, int val)
 	{
 		int frValue = toFrValue(val);
-		if (id == "m_nFr0") m_nFr0 = frValue;
-		else if (id == "m_nFr40") m_nFr40 = frValue; 
+		if (id == "m_nFr40") 	  m_nFr40 = frValue; 
 		else if (id == "m_nFr60") m_nFr60 = frValue;
 		else if (id == "m_nFr70") m_nFr70 = frValue; 
-		else m_nFr80 = frValue;
+		else 					  m_nFr80 = frValue;
  	}
 
 	//============ API ===============================
@@ -431,7 +424,6 @@ class ZmvMarker isclass TrackMark
 
 		switch (code)
 		{
-			case ALS_0:  return m_nFr0;
 			case ALS_40: return m_nFr40;
 			case ALS_60: return m_nFr60;
 			case ALS_70: return m_nFr70;

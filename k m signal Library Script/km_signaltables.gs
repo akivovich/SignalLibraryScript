@@ -25,7 +25,7 @@ class KM_SignalTables isclass ZmvSignal
 
     string getNamesContent(StringTable ST)
 	{
-        return  m_signalLibrary.GetPropertyHTML(ST.GetString("signal-name"), m_name, "name", false);
+        return  m_signalLibrary.GetPropertyHTML(/*name=*/ST.GetString("signal-name"), /*value=*/m_name, /*valueId*/"name", /*allPref=*/false);
     }
     
     string GetNamesContentBase(StringTable ST)

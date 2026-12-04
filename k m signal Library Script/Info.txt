@@ -9,17 +9,44 @@ Library (Trainz)
       └─ ZmvSignalLibrary        — фабрика, создаёт нужный тип библиотеки
 
 ZmvInterface                     — абстрактный интерфейс логики
-  └─ ZmvBaseLibrary              — ядро логики (1676 строк)
-      ├─ ZmvWRLibrary            — маневровый (Б/К)
-      │   └─ ZmvWRWLibrary       — вариант Б/К/Б
+  └─ ZmvBaseLibrary              — ядро логики, работает через Extension-модули
       ├─ ZmvGRLibrary            — зелёный/красный
-      │   └─ ZmvYGRLibrary       — жёлтый/зелёный/красный (основной)
-      │       └─ ZmvWYGYRLibrary — полуавтоматы
-      │           ├─ ZmvYWYRLibrary
-      │           ├─ ZmvYGYRLibrary
-      │           └─ ZmvWYGRLibrary
-      └─ ZmvOPLibrary            — ОП - красный
-          └─ ZmvRWLibrary        — красный/ПС
+      ├─ ZmvYGRLibrary           — жёлтый/зелёный/красный (основной)
+      ├─ ZmvWYGYRLibrary         — полуавтоматы (тип по маршруту: Main/Turn/Shunt)
+      ├─ ZmvYWYRLibrary          — WYGYR без ЖЗ
+      ├─ ZmvYGYRLibrary          — WYGYR без Б
+      ├─ ZmvWYGRLibrary          — WYGYR без ЖЖ (ЖмЖ фиксирован)
+      ├─ ZmvBaseWRLibrary        — общее поведение маневровых/депо
+      │   ├─ ZmvWRLibrary        — маневровый (Б/К)
+      │   ├─ ZmvWRWLibrary       — вариант Б/К/Б (ББ на Main, Б на Shunt)
+      │   └─ ZmvYRLibrary        — депо (мигающий Ж/К)
+      └─ ZmvBaseOPLibrary        — общее поведение ОП (без Extension-модулей)
+          ├─ ZmvOPLibrary        — ОП - красный
+          ├─ ZmvRWLibrary        — красный/ПС
+          └─ ZmvDOPLibrary       — ДОП
+
+ZmvExtensionInterface            — интерфейс Extension-модуля (вызывается в цикле из методов редактора свойств)
+  ├─ ZmvExtensionAutonumber      — автонумерация светофоров (только в редакторе)
+  ├─ ZmvExtensionRY              — КЖ - проперти для ZmvExtensionUseMain, ZmvExtensionUseShunt, ZmvExtensionUseTurn
+  ├─ ZmvExtensionUseFrqs         — частоты АЛС по свободным блокам
+  ├─ ZmvExtensionUseMain         — З, ЖЗ, Ж (основной маршрут)
+  ├─ ZmvExtensionUseShunt        — Б (маневровый маршрут)
+  ├─ ZmvExtensionUseTurn         — ЖмЖ, ЖЖ (отклонение)
+  ├─ ZmvExtensionUseYf           — мигающий Ж
+  └─ ZmvExtensionUseWW           — ББ
+ZmvExtesionFactory               — создаёт набор модулей для каждого типа светофора (CreateSet)
+
+Наборы модулей по типам светофоров (ZmvExtesionFactory.CreateSet; ZmvExtensionAutonumber добавляется всем в редакторе):
+  GR      — UseMain (З), UseFrqs
+  YGR     — UseMain[RY-КЖ] (З, ЖЗ, Ж), UseFrqs
+  WYGYR   — UseMain[RY-КЖ], UseShunt[RY-КЖ], UseTurn[RY-КЖ], UseFrqs
+  YWYR    — как WYGYR, но UseMain[RY-КЖ] без ЖЗ
+  YGYR    — как WYGYR, но без UseShunt
+  WYGR    — как WYGYR, но без UseTurn
+  WR      — UseShunt[RY-КЖ] (Б, КЖ при полуавтомате), UseFrqs (только Fr40)
+  WRW     — UseShunt, UseWW, UseFrqs (только Fr40)
+  YR_DEPO — UseYf
+  OP, RW, DOP — без модулей
 
 Команды для сценариев:
 PostMessage(lightObject, "CTRL", "UpdateState", 0);    //обновить состояние					

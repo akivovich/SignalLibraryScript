@@ -84,12 +84,20 @@ class ZmvInterface
 
     public bool UseSignalType(int type) { return false; }
     public bool IsLenseInConfig(Soup[] effects, string/*ZmvLenseType*/ lense) { return false; }
-    public void AddSignalType(int/*ZmvSignalType*/ signalType, ZmvLensesData data) {}
-    public bool GetAutoblockCur() { return false; }
+    public void AddSignalType(int/*ZmvSignalType*/ signalType, ZmvLensesData data) {}   //register and add lenses to all lenses
+    public bool IsAutoblockCurrent() { return false; }
+    public bool IsAutoblockProp() { return false; }
     public void SetAutoblock(bool autoblock) {}
+    public void SetAutoblockCurrent(bool autoblock) {} //just sets the current mode, doesn't update lenses
     public void SetAutoblockProp(bool autoblock) {} //Properties Editor method
     public void SetMaxFreeBlocks(int maxFromFrqs) {}
     public bool PropagateAutoblockIfNeed() { return false; }
+
+    //Extensions API ===========================================================================
+    public int  GetFreeBlocksToUse(int/*ZmvSignalType*/ state) { return -1; }  //-1: the signal doesn't use the state
+    public bool IsManualLensesStateActive(int/*ZmvSignalType*/ state) { return false; }
+    public string GetUseSignalPropertyHTML(string name, string nameId, bool isActive, string value, string valueId, string allPref) { return ""; }
+    public void CheckCancelOnChange(bool changed) {} //Properties Editor: marks the changes as cancelled if the value was changed
 
     public bool IsBlocked(Train train) { return true; }
     public bool IsAutomated() { return true; }

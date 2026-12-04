@@ -186,20 +186,23 @@ class AlsHud isclass ScenarioBehavior
 	void SetArsPanelValues()
 	{		
 		int alsCode = m_signalInfo.alsCode,
-			alsCodeNext = m_signalInfo.alsCodeNext;
-		if (alsCode < 0) alsCode = alsCodeNext;
-		if (alsCode < 0) alsCode = ALS_OC;
-		bool als_0 = alsCode == ALS_0 or alsCode == ALS_AO,
-			 alsNext_0 = alsCodeNext == ALS_0 or alsCodeNext == ALS_AO,
-			 useDop = alsCode != ALS_OC and alsCodeNext != ALS_OC and alsCodeNext < alsCode,
-			 arsOCH = alsCode == ALS_OC,
-			 ars0   = als_0 or (useDop and alsNext_0),
-			 ars40  = alsCode == ALS_40 or (useDop and alsCodeNext == ALS_40),
-			 ars60  = alsCode == ALS_60 or (useDop and alsCodeNext == ALS_60),
-			 ars70  = alsCode == ALS_70 or (useDop and alsCodeNext == ALS_70),
-			 ars80  = alsCode == ALS_80;
+        alsCodeNext = m_signalInfo.alsCodeNext;
+    	if (alsCode < 0) alsCode = alsCodeNext;
+    	if (alsCode < 0) alsCode = ALS_OC;
 
-Print("SetArsPanelValues:alsCode="+alsCode+",m_signalInfo.alsCode="+m_signalInfo.alsCode+",alsCodeNext="+alsCodeNext);
+    	bool als_0     = alsCode == ALS_0 or alsCode == ALS_AO,
+         	 alsNext_0 = alsCodeNext == ALS_0 or alsCodeNext == ALS_AO,
+		     // пара ОЧ + 0 вместе не показывается
+			 ocWith0   = (alsCode == ALS_OC and alsNext_0) or (als_0 and alsCodeNext == ALS_OC),
+			 useDop    = alsCodeNext < alsCode and !ocWith0,
+			 arsOCH    = alsCode == ALS_OC or (useDop and alsCodeNext == ALS_OC),
+			 ars0      = als_0 or (useDop and alsNext_0),
+			 ars40     = alsCode == ALS_40 or (useDop and alsCodeNext == ALS_40),
+			 ars60     = alsCode == ALS_60 or (useDop and alsCodeNext == ALS_60),
+			 ars70     = alsCode == ALS_70 or (useDop and alsCodeNext == ALS_70),
+			 ars80     = alsCode == ALS_80;
+
+		//Print("SetArsPanelValues:alsCode="+alsCode+",m_signalInfo.alsCode="+m_signalInfo.alsCode+",alsCodeNext="+alsCodeNext);
 
 		m_Browser.SetParam(4, ArsCodeCell("ОЧ",  arsOCH, 16, "#ff8800", "#331100"));
 		m_Browser.SetParam(5, ArsCodeCell("  0", ars0,   18, "#cc0000", "#330000"));
@@ -322,7 +325,7 @@ Print("SetArsPanelValues:alsCode="+alsCode+",m_signalInfo.alsCode="+m_signalInfo
 		if (props.GetNamedTagAsBool("repeater", false)) return;
 		if (signal != m_signalInfo.signal)
 		{
-			Print("ProcessNextSignal:Signal changed");
+			//Print("ProcessNextSignal:Signal changed");
 			m_signalInfo.signal = signal;
 			m_signalInfo.alsCode = m_signalInfo.alsCodeNext;
 		}
@@ -338,7 +341,7 @@ Print("SetArsPanelValues:alsCode="+alsCode+",m_signalInfo.alsCode="+m_signalInfo
 		}
 		m_signalInfo.name = GetSignalName(signal, invisible);
 
-		m_signalInfo.Print("ProcessNextSignal");
+		//m_signalInfo.Print("ProcessNextSignal");
 	}
 
 	void InitAfterTargetChanged()
@@ -352,14 +355,13 @@ Print("SetArsPanelValues:alsCode="+alsCode+",m_signalInfo.alsCode="+m_signalInfo
 		if (!m_CurrentTrain) return;
 		
 		Vehicle loco = m_CurrentTrain.GetFrontmostLocomotive();
-//		bool searchDirection = (loco.GetVelocity() >= 0 and loco.GetDirectionRelativeToTrain());
 		bool searchDirection = loco.GetDirectionRelativeToTrain();
 		bool frontLocoChanged = (m_lastFrontLoco and loco != m_lastFrontLoco);
 		m_lastFrontLoco = loco;
 
 		if (frontLocoChanged)	
 		{
-			Print("ProcessNextObject:Loco changed - resetting signal info");
+			//Print("ProcessNextObject:Loco changed - resetting signal info");
 			InitAfterTargetChanged();
 		}
 
@@ -388,7 +390,8 @@ Print("SetArsPanelValues:alsCode="+alsCode+",m_signalInfo.alsCode="+m_signalInfo
 		}
 		
 		m_signalInfo.img = GetImg();
-	}	
+	}
+
 	string GetDistanceTo(float dist)
 	{
 		if (dist == -1) return "---";
@@ -533,7 +536,7 @@ Print("SetArsPanelValues:alsCode="+alsCode+",m_signalInfo.alsCode="+m_signalInfo
 
 	void OnTargetChanged(Vehicle focusedVehicle)
 	{
-		Print("OnTargetChanged");
+		//Print("OnTargetChanged");
 		Train train = m_CurrentTrain;
 		if (focusedVehicle)	m_CurrentTrain = focusedVehicle.GetMyTrain();
 		else				m_CurrentTrain = null;
@@ -603,7 +606,7 @@ Print("SetArsPanelValues:alsCode="+alsCode+",m_signalInfo.alsCode="+m_signalInfo
 
 	public void OnCabCommand(Message msg)
 	{
-		Print("OnCabCommand:"+msg.minor);
+		//Print("OnCabCommand:"+msg.minor);
 		if (msg.src != m_CurrentTrain) return;
 		if (msg.minor == "OpenDoorsLeft")
 			m_LeftDoorsOpened = true;
@@ -620,7 +623,7 @@ Print("SetArsPanelValues:alsCode="+alsCode+",m_signalInfo.alsCode="+m_signalInfo
 		if (msg.src != m_Browser)
 			return;
 		
-		Print("OnBrowserURL:"+msg.minor);
+		//Print("OnBrowserURL:"+msg.minor);
 		if (msg.minor == "live://doors-right")
 		{
 			TrainDoorsOperate(/*open=*/true, /*right=*/true);

@@ -693,43 +693,27 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 	}
 	
 	void SetAls(int alsCode, int alsCode_next, bool autoblocking)
-	{		
+	{
 		if (!IsAlsWorks()) return;
 
-//Print("SetAls1::alsCode="+alsCode+",alsCode_next="+alsCode_next+",autoblocking="+autoblocking);
 		int als = alsCode;
 		if (als < 0) als = alsCode_next;
-		bool och = (als == ALS_OC);
-		SetArsOch(och, false);
-		if (och)
-		{
-			SetArs0(false, false);
-			SetArs4(false, false);
-			SetArs6(false, false);
-			SetArs7(false, false);
-			SetArs8(false, false);
-			SetRs(false, false);
-		}
-		else
-		{
-			bool alsNext_0 = alsCode_next == ALS_0 or alsCode_next == ALS_AO;
-			bool showDop = !autoblocking and
-							alsCode_next != ALS_OC and 
-							alsCode_next < als;
 
-			bool als_0 = als == ALS_0 or als == ALS_AO,
-				 rs    = autoblocking and alsCode_next >= als;
-
-//Print("SetAls2::alsCode="+alsCode+",alsCode_next="+alsCode_next+",autoblocking="+autoblocking+",showDop="+showDop+",rs="+rs);
-			SetArs0(als_0 or (showDop and alsNext_0), false);
-			SetArs4(als == ALS_40 or (showDop and alsCode_next == ALS_40), false);
-			SetArs6(als == ALS_60 or (showDop and alsCode_next == ALS_60), false);
-			SetArs7(als == ALS_70 or (showDop and alsCode_next == ALS_70), false);
-			SetArs8(als == ALS_80, false);
-			SetRs(rs, false);
-		}
+		bool als_0    = als == ALS_0 or als == ALS_AO,
+			alsNext_0 = alsCode_next == ALS_0 or alsCode_next == ALS_AO,
+			ocWith0   = (als == ALS_OC and alsNext_0) or (als_0 and alsCode_next == ALS_OC),
+			showDop   = !autoblocking and alsCode_next < als and !ocWith0,
+			rs        = autoblocking and alsCode_next >= als and !ocWith0;
+		
+		SetArsOch(als == ALS_OC or (showDop and alsCode_next == ALS_OC), false);
+		SetArs0(als_0 or (showDop and alsNext_0), false);
+		SetArs4(als == ALS_40 or (showDop and alsCode_next == ALS_40), false);
+		SetArs6(als == ALS_60 or (showDop and alsCode_next == ALS_60), false);
+		SetArs7(als == ALS_70 or (showDop and alsCode_next == ALS_70), false);
+		SetArs8(als == ALS_80, false);
+		SetRs(rs, false);
 	}
-	
+
 	void Ars()
 	{
 		if (!m_arsStopping and (m_passedRed or GetCurrentSpeed() > m_speedLimit))
@@ -1135,7 +1119,7 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 		MapObject mo;
 		float distance;
 		int  alsCode = -1, alsCode_next = -1;
-		bool autoblock, ps;
+		bool autoblock, ps, nofr = false;
 		bool isFrontmost;
 		Locomotive curLoco;
 		Signal signal;
@@ -1186,8 +1170,9 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 						Soup props = mo.GetProperties();
 						if (props.GetNamedTag("MSig-type") != "" and !props.GetNamedTagAsBool("repeater", false))
 						{
-							bSignal = true;
 							signal = cast<Signal>(mo);
+							if (!signal) continue;
+							bSignal = true;
 							if (signal != m_nextSignal) 
 							{
 								alsCode = alsCode_next;
@@ -1202,7 +1187,10 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 							else 
 							{
 								alsCode_next = props.GetNamedTagAsInt("MSig-als-fq");
-								ps = props.GetNamedTagAsBool("ps");
+								if (alsCode_next == ALS_OC and alsCode >= ALS_40 and signal.GetSignalState() == signal.RED)
+									alsCode_next = ALS_0;
+								ps = props.GetNamedTagAsBool("ps", false);
+								nofr = props.GetNamedTagAsBool("no-fr", false);
 								if (!ps) 
 								{
 									int  midLength = curLoco.GetLength() / 2;
@@ -1210,7 +1198,7 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 								}
 								autoblock = props.GetNamedTagAsInt("autoblock");
 								//Print("Als_Thread::alsCode="+alsCode+",alsCode_next="+alsCode_next+",autoblock="+autoblock+",signal="+signal.GetName()+",distance="+GSTS.GetDistance());
-								if (!m_arsStopping) 
+								if (!m_arsStopping and !nofr) 
 								{
 									m_speedLimit = CalcSpeedLimit(alsCode, alsCode_next, ps);
 									//Print("m_speedLimit="+m_speedLimit);
@@ -1228,7 +1216,8 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 				}
 				SetAls(alsCode, alsCode_next, autoblock);
 			}
-			if (m_train.GetAutopilotMode() == Train.CONTROL_MANUAL)  Ars();
+			if (!nofr and m_train.GetAutopilotMode() == Train.CONTROL_MANUAL and (m_cd.m_simpleMode or m_cd.ars))
+				Ars();
 		}
 		InitLampsAls(true);
 		m_ALSG = false;

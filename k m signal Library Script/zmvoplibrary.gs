@@ -13,21 +13,12 @@ class ZmvBaseOPLibrary isclass ZmvBaseLibrary
         return "";
     }
 
-    string GetAlsCodesContent(StringTable ST) 
-	{
-		return "";
-	}
-
     public void SetPropagatedPropertiesInEditor(Soup soup, string par, bool all) 
     {
 		inherited(soup, par, all);
 		if (all or par == "autoblock")
 		{
 			m_bAutoblockProp = m_bAutoblockCurrent = true;
-		}
-		if (all or par == "useCodes")
-		{
-			m_bUseFrequenciesCur = false;
 		}
     }
 

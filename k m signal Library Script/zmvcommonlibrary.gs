@@ -14,8 +14,6 @@ include "zmvextensioninterface.gs"
 class ZmvBaseLibrary isclass ZmvInterface
 {    
 	//#region State =========================================================================+=============
-	define int MAX_FREE_BLOCKS = 10;
-
 	ZmvSignalInterface m_signal, m_prevSignal, m_nextRepeater;
 
     Asset m_asset;
@@ -58,20 +56,19 @@ class ZmvBaseLibrary isclass ZmvInterface
     int  m_nLensesManualState = -1; //lenses manual state
 	int  m_nLensesState = -1;  	 //lenses state
     int  m_nFreeBlocks;	    	 //free blocks toward
-    bool m_bUseFrequenciesProp;  //use ARS codes from properties
-    bool m_bUseFrequenciesCur; 	 //use ARS codes current
 	int  m_nAlsCode = -1;        //current ALS Code
-	bool m_bPS = false; 		 //turned on PS	
-	int  m_nFr40, m_nFr60, m_nFr70, m_nFr80; 			 //free blocks for ALS frequencies from Settings
-	int  m_nCurFr40, m_nCurFr60, m_nCurFr70, m_nCurFr80; //free blocks for ALS frequencies current values 
+	bool m_bPS = false; 		 //turned on PS
 	int  m_nMaxFreeBlocks = MAX_FREE_BLOCKS;			 //max free blocks according to ALS frequencies
 
     ZmvMarker m_nextMarker, m_ManualMarker;
-    
+
 	object m_nextObject;
 	Soup   m_savedProperties;
-	
-	ZmvExtensionInterface[] m_extensions = new ZmvExtensionInterface[0];
+
+	//Extensions. All of them are in m_extensions (indexed by ZmvExtensionType), they are processed in a loop
+	//by the Properties Editor methods. Other methods use the extension classes directly (null: the extension isn't used).
+	ZmvExtensionInterface[] m_extensions;
+	ZmvExtensionUseFrqs     m_extFrqs;
 
 	string[] m_ForAllData = new string[0];
 	bool m_BlockQueueBusy = false;	
@@ -82,11 +79,10 @@ class ZmvBaseLibrary isclass ZmvInterface
     int  getSignalState();
 	void checkTrainStopped();
 	void onRepeaterPropChanged();
-	void getAlsPropertiesInt(Soup db);
-	void setAlsPropertiesInt(Soup db);
-	void setAlsPropertiesInt();
 	void updateSignalStateInt(bool force);
-	
+	void UpdateLensesState(bool force);
+	ZmvExtensionInterface getExtByRouteType();
+
 	ZmvSignalInterface processSearchNearestZmvSignal(bool backDir);
 
 	void UpdateVisualState(bool force);
@@ -131,15 +127,134 @@ class ZmvBaseLibrary isclass ZmvInterface
         Print(method, str); 
     }
 	//#endregion
+	//#region Extensions ==================================================================================================
+	// Signal type id for ZmvExtesionFactory. Each concrete library defines its own.
+	string GetSignalTypeId()
+	{
+		return "";
+	}
+
+	void setExtensionsDebug()
+	{
+		int i, len = m_extensions.size();
+		for (i = 0; i < len; i++)
+		{
+			if (m_extensions[i]) m_extensions[i].SetDebug(m_bDebug);
+		}
+	}
+
+	// Creates the set of extensions of the signal type and gets the direct links to the ones used directly.
+	void initExtensions(Soup options)
+	{
+		string typeId = GetSignalTypeId();
+		m_extensions = ZmvExtesionFactory.CreateSet(/*signalType=*/typeId, /*interface=*/me, /*options=*/options);
+		if (m_bSuveyor)
+			m_extensions[ZmvExtensionType.AutoNumber] = ZmvExtesionFactory.GetInstance(/*type=*/ZmvExtensionType.AutoNumber, /*interface=*/me);
+
+		if (m_extensions[ZmvExtensionType.UseFrqs])
+		{
+			m_extFrqs = cast<ZmvExtensionUseFrqs>(m_extensions[ZmvExtensionType.UseFrqs]);
+		}
+		
+		setExtensionsDebug();
+	}
+
+	// Free blocks needed for the signal state, -1: the signal doesn't use the state
+	public int GetFreeBlocksToUse(int state)
+	{
+		ZmvExtensionInterface ext = getExtByRouteType();
+		if (ext) return ext.GetFreeBlocksToUse(state);
+		return -1;
+	}
+
+	// Signal color (GREEN, YELLOW) of the state defined by the extensions, -1: not defined
+	int GetUseSignalState(int state)
+	{
+		ZmvExtensionInterface ext = getExtByRouteType();
+		if (ext) return ext.GetSignalState(state);
+		return -1;
+	}
+
+	bool UseFrequenciesCur()
+	{
+		if (m_extFrqs) return m_extFrqs.IsUseFrequenciesCur();
+		return false;
+	}
+
+	void UpdateCurrentAlsFreeBlocks()
+	{
+		if (m_extFrqs) m_extFrqs.SetCurrentAlsFreeBlocks();
+	}
+
+	// Route type when there is no path marker. Signal types override it.
+	int/*ZmvExtensionType*/ GetDefaultUseExtensionType()
+	{
+		return ZmvExtensionType.UseMain;
+	}
+
+	int/*ZmvExtensionType*/ GetUseExtensionType()
+	{
+		if (!m_bSemiAutomatType or !m_nextMarker) return GetDefaultUseExtensionType();
+		if (IsDebug()) Print("GetUseExtensionType", "m_nextMarker.IsMain()="+m_nextMarker.IsMain()+",m_nextMarker.IsTurn()="+m_nextMarker.IsTurn()+",m_nextMarker.IsManeuver()="+m_nextMarker.IsManeuver());
+		if (m_nextMarker.IsMain())     return ZmvExtensionType.UseMain;
+		if (m_nextMarker.IsTurn())     return ZmvExtensionType.UseTurn;
+		if (m_nextMarker.IsManeuver()) return ZmvExtensionType.UseShunt;
+		return -1;
+	}
+
+	ZmvExtensionInterface getExtByRouteType()
+	{		
+		int/*ZmvExtensionType*/ type = GetUseExtensionType();
+		if (IsDebug()) Print("getExtByRouteType", "getExtByRouteType="+type);
+		if (type < 0) return null;
+		return m_extensions[type];
+	}
+
+	public bool IsShuntMode()
+	{
+		return GetUseExtensionType() == ZmvExtensionType.UseShunt;
+	}
+
+	bool IsMainRoute()
+	{
+		return GetUseExtensionType() == ZmvExtensionType.UseMain;
+	}
+
+	public bool IsAutoblockProp()
+	{
+		return m_bAutoblockProp;
+	}
+
+	public void SetAutoblockCurrent(bool autoblock)
+	{
+		m_bAutoblockCurrent = autoblock;
+	}
+
+	// Properties Editor: the value was changed while the dialog is opened -> the dialog was cancelled
+	public void CheckCancelOnChange(bool changed)
+	{
+		if (m_bOpenedProperties and !m_bCancel) m_bCancel = changed;
+	}
+	//#endregion
     //#region Manual Lenses State =========================================================================
     int  PropIdToLensesState(string id)
     {
         if (id == "nameR") return ZmvSignalType.R;
         if (id == "nameB") return ZmvSignalType.B;
+		int state;
+		int i, len = m_extensions.size();
+		for (i = 0; i < len; i++)
+		{
+			if (m_extensions[i])
+			{
+				state = m_extensions[i].GetLensesStateByPropId(id);
+				if (state >= 0) return state;
+			}
+		}
 		return -1;
     }
 
-	bool IsManualLensesStateActive(int state)
+	public bool IsManualLensesStateActive(int state)
 	{
 		return m_nLensesManualState == state;
 	}
@@ -282,16 +397,15 @@ class ZmvBaseLibrary isclass ZmvInterface
 	
     void GetPropertiesInt(Soup db)
     {
-        if (m_bDebug) Print("GetPropertiesInt","m_bUseFrequenciesCur="+m_bUseFrequenciesCur);
-        
+        if (m_bDebug) Print("GetPropertiesInt","UseFrequenciesCur="+UseFrequenciesCur());
+
         db.SetNamedTag("autoblock", m_bAutoblockProp);
-        db.SetNamedTag("repeater", m_bRepeater); 
+        db.SetNamedTag("repeater", m_bRepeater);
         db.SetNamedTag("ps", m_bPS);
-		db.SetNamedTag("useAlsCodes", m_bUseFrequenciesProp);
 		db.SetNamedTag("manual_lenses_state", m_nLensesManualState);
-		
+
 		if (!m_bSuveyor)
-			db.SetNamedTag("no-fr", !m_bUseFrequenciesCur); //API only
+			db.SetNamedTag("no-fr", !UseFrequenciesCur()); //API only
 
         if (m_bSemiAutomatType)
 		{
@@ -299,7 +413,14 @@ class ZmvBaseLibrary isclass ZmvInterface
             db.SetNamedTag("semiautomat", m_bSemiAutoProp);
 		}
 
-		if (m_bUseFrequenciesProp) getAlsPropertiesInt(db);
+		int i, len = m_extensions.size();
+		for (i = 0; i < len; i++)
+		{
+			if (m_extensions[i])
+			{
+				m_extensions[i].GetProperties(db);
+			}
+		}
     }
 
     void SetPropertiesInt(Soup db)
@@ -330,10 +451,19 @@ class ZmvBaseLibrary isclass ZmvInterface
             setSemiAutoMode(m_bSemiAutoProp);
         }
 		
-		m_bUseFrequenciesProp = db.GetNamedTagAsBool("useAlsCodes", m_bUseFrequenciesProp) or !m_bAutoblockProp;
-		m_bUseFrequenciesCur = m_bUseFrequenciesProp;
-		if (m_bDebug) Print("SetPropertiesInt3","m_bUseFrequenciesProp="+m_bUseFrequenciesProp);
-		if (m_bUseFrequenciesProp) setAlsPropertiesInt(db);
+		//the extensions are processed in the ZmvExtensionType order: "Use" values are known before the frequencies are calculated
+		int i, len = m_extensions.size();
+		for (i = 0; i < len; i++)
+		{
+			if (m_extensions[i])
+				m_extensions[i].SetProperties(db);
+		}
+
+		if (!m_bSemiAutomatType)
+		{
+			UpdateCurrentAlsFreeBlocks();
+			UpdateLensesState(true);
+		}
 
 		if (m_bOpenedProperties)
 		{
@@ -353,8 +483,14 @@ class ZmvBaseLibrary isclass ZmvInterface
 
 		if (m_savedProperties.GetIndexForNamedTag("autoblock"))
 			SetAutoblockProp(m_savedProperties.GetNamedTagAsBool("autoblock"));
-		if (m_bUseFrequenciesProp)
-			setAlsPropertiesInt();
+		int i, len = m_extensions.size();
+		for (i = 0; i < len; i++)
+		{
+			if (m_extensions[i])
+			{
+				m_extensions[i].RestorePropertiesInEditor(m_savedProperties);
+			}
+		}
 	}
 
     public void SetPropagatedPropertiesInEditor(Soup soup, string par, bool all) 
@@ -366,31 +502,12 @@ class ZmvBaseLibrary isclass ZmvInterface
 			m_savedProperties.SetNamedTag("autoblock", m_bAutoblockProp); 
 			SetAutoblockProp(soup.GetNamedTagAsBool("autoblock"));
 		}
-		if (all or par == "useCodes")
+		int i, len = m_extensions.size();
+		for (i = 0; i < len; i++)
 		{
-			m_bUseFrequenciesProp = soup.GetNamedTagAsBool("UseCodes") or !m_bAutoblockCurrent;
-		}
-		if (m_bUseFrequenciesProp)
-		{
-			if (all or par == "fr40")
+			if (m_extensions[i])
 			{
-				m_savedProperties.SetNamedTag("Fr40", m_nFr40); 
-				m_nFr40 = soup.GetNamedTagAsInt("Fr40");
-			}
-			if (all or par == "fr60")
-			{
-				m_savedProperties.SetNamedTag("Fr60", m_nFr60); 
-				m_nFr60 = soup.GetNamedTagAsInt("Fr60");
-			}
-			if (all or par == "fr70")
-			{
-				m_savedProperties.SetNamedTag("Fr70", m_nFr70); 
-				m_nFr70 = soup.GetNamedTagAsInt("Fr70");
-			}
-			if (all or par == "fr80")
-			{
-				m_savedProperties.SetNamedTag("Fr80", m_nFr80);
-				m_nFr80 = soup.GetNamedTagAsInt("Fr80");
+				m_extensions[i].SetPropagatedPropertiesInEditor(soup, m_savedProperties, par, all);
 			}
 		}
     }
@@ -407,15 +524,15 @@ class ZmvBaseLibrary isclass ZmvInterface
 		string title = ST.GetString("signal-modes-title"),
 			   repeater = getModeString(ST, m_bRepeater),
 			   res = GetPropertyTitleHTML(title) +
-			   		 GetPropertyHTML(ST.GetString("signal-repeater"), repeater, "repeater", ""); 
+			   		 GetPropertyHTML(/*name=*/ST.GetString("signal-repeater"), /*value=*/repeater, /*valueId=*/"repeater", /*allPref=*/""); 
 
 		if (!m_bRepeater) 
 		{
 			string modeAutoblock = getModeString(ST, m_bAutoblockProp), 
 				   modeSemiauto = getModeString(ST, m_bSemiAutoProp);
 			if (m_bSemiAutomatType)
-				res = res + GetPropertyHTML(ST.GetString("signal-semiautomath"), modeSemiauto, "semiautomat", "");			
-			res = res + GetPropertyHTML(ST.GetString("signal-autoblock"), modeAutoblock, "autoblock", title);
+				res = res + GetPropertyHTML(/*name=*/ST.GetString("signal-semiautomath"), /*value=*/modeSemiauto, /*valueId=*/"semiautomat", /*allPref=*/"");
+			res = res + GetPropertyHTML(/*name=*/ST.GetString("signal-autoblock"), /*value=*/modeAutoblock, /*valueId=*/"autoblock", /*allPref=*/title);
 		}
 
         return res;
@@ -425,8 +542,14 @@ class ZmvBaseLibrary isclass ZmvInterface
     {
         string title = ST.GetString("signal-optional-title"),
 			   s = GetPropertyTitleHTML(title) + 
-               	   GetPropertyHTML(ST.GetString("signal-all"), ST.GetString("signal-for-all"), "forAll", title) + 
-				   m_extensions[ZmvExtensionType.AutoNumber].GetContentForEditor(ST);
+               	   GetPropertyHTML(/*name=*/ST.GetString("signal-all"), /*value=*/ST.GetString("signal-for-all"), /*valueId=*/"forAll", /*allPref=*/title); 
+
+		int i, len = m_extensions.size();
+		for (i = 0; i < len; i++)
+		{
+			if (m_extensions[i])
+				s = s + m_extensions[i].GetOptionalContentForEditor(ST);
+		}
 
 		return s;
     }
@@ -437,18 +560,53 @@ class ZmvBaseLibrary isclass ZmvInterface
 		string semiRY;		
 		if (m_bUseSemiRY) semiRY = ST.GetString("signal-mode-on");
         else              semiRY = ST.GetString("signal-mode-off");        
-        return  GetPropertyHTML(ST.GetString("signal-use-semi-ry"), semiRY, "semiRY", allPref);
+        return  GetPropertyHTML(/*name=*/ST.GetString("signal-use-semi-ry"), /*value=*/semiRY, /*valueId=*/"semiRY",/*allPref=*/allPref);
 	}
     
-	string GetUseSignalsContentForEditor(StringTable ST, string allPref) {return "";}
+	// "Use" rows: Semiauto RY option + the rows of all "Use" extensions
+	string GetUseSignalsContentForEditor(StringTable ST, string allPref)
+	{
+		string s = GetUseSemiRYContentForEditor(ST,/*allPref=*/allPref);
+		int i, len = m_extensions.size();
+		for (i = 0; i < len; i++)
+		{
+			if (m_extensions[i])
+				s = s + m_extensions[i].GetUseSignalsContentForEditor(ST,/*allPref=*/allPref);
+		}
+		return s;
+	}
 
 	string GetUseOnlyManualSignalsContentForEditor(StringTable ST)
-	{
-		string content = GetUseSignalPropertyHTML(ST.GetString("signal-use-r"), "nameR", IsManualLensesStateActive(ZmvSignalType.R), "", null, null);
+	{		
+		string content = GetUseSignalPropertyHTML(
+							/*name=*/ST.GetString("signal-use-r"), 
+							/*nameId=*/"nameR", 
+							/*isActive=*/IsManualLensesStateActive(ZmvSignalType.R), 
+							/*value=*/"", 
+							/*valueId=*/null, 
+							/*allPref=*/null
+						);
 		if (m_bContainsLenseB)
-			content = content + GetUseSignalPropertyHTML(ST.GetString("signal-use-b"), "nameB", IsManualLensesStateActive(ZmvSignalType.B), "", null, null);
+			content = content + 
+					  GetUseSignalPropertyHTML(
+						/*name=*/ST.GetString("signal-use-b"), 
+						/*nameId=*/"nameB", 
+						/*isActive=*/IsManualLensesStateActive(ZmvSignalType.B), 
+						/*value=*/"",
+						/*valueId=*/null,
+						/*allPref=*/null
+					  );
 		if (m_bContainsLensePS)
-			content = content + GetUseSignalPropertyHTML(ST.GetString("signal-use-ps"), "namePS", m_bPS, "", null, null);
+			content = content + 
+					  GetUseSignalPropertyHTML(
+						/*name=*/ST.GetString("signal-use-ps"),
+						/*nameId=*/"namePS",
+						/*isActive=*/m_bPS,
+						/*value=*/"",
+						/*valueId=*/null,
+						/*allPref=*/null
+					  );
+
 		return content;
 	}
 
@@ -463,42 +621,8 @@ class ZmvBaseLibrary isclass ZmvInterface
         return "";
     }
 
-    string GetAlsCodesContentInt(StringTable ST)
-    {
-		return 	GetPropertyHTML("40", (string)m_nFr40, "Fr40", "fr40") +
-				GetPropertyHTML("60", (string)m_nFr60, "Fr60", "fr60") +
-				GetPropertyHTML("70", (string)m_nFr70, "Fr70", "fr70") +
-				GetPropertyHTML("80", (string)m_nFr80, "Fr80", "fr80");				  
-    }
-
-    string GetAlsCodesContent(StringTable ST) 
-    {
-		if (m_bDebug) Print("GetAlsCodesContent", "m_bAutoblockProp="+m_bAutoblockProp+",m_bUseFrequenciesProp"+m_bUseFrequenciesProp);
-        string useCodes;
-		if (m_bUseFrequenciesProp) 
-			useCodes = ST.GetString("signal-mode-on");
-        else
-			useCodes = ST.GetString("signal-mode-off");
-
-		string res = GetPropertyTitleHTML(ST.GetString("als-fr-title"));
-		if (m_bAutoblockProp)
-		{
-			res = res + GetPropertyHTML(ST.GetString("als-fr-use"), useCodes, "UseCodes", "useCodes");
-		}
-					 
-		if (m_bUseFrequenciesProp)
-		{
-			res = res + GetAlsCodesContentInt(ST);
-		}
-        return res;
-    }
 	//#endregion
 	//#region Editor Property API =========================================================================
-    bool ShouldAdjustFrValue() 
-	{
-		return true;
-	}
-
 	public void SetAutoblockProp(bool autoblock)
 	{
 		m_bAutoblockProp = m_bAutoblockCurrent = autoblock;
@@ -522,12 +646,18 @@ class ZmvBaseLibrary isclass ZmvInterface
 	public string GetPropertyType(string id)
     {
         if (m_bDebug) Print("GetPropertyType","id="+id);
-		string res = m_extensions[ZmvExtensionType.AutoNumber].GetPropertyType(id);
-		if (res.size()) return res;
 
-		if (id[0,2] == "Fr") return "int,0,"+ MAX_FREE_BLOCKS + ",1";
-		else if (id == "forAll") return "list";
-		
+		if (id == "forAll") return "list";
+		string res;
+		int i, len = m_extensions.size();
+		for (i = 0; i < len; i++)
+		{
+			if (m_extensions[i])
+			{
+				res = m_extensions[i].GetPropertyType(id);
+				if (res.size()) return res;
+			}
+		}		
         return "link";
     }
 		
@@ -536,18 +666,32 @@ class ZmvBaseLibrary isclass ZmvInterface
         if (m_bDebug) Print("GetPropertyName","id="+id);
 		StringTable ST = m_asset.GetStringTable();
 		if (id == "forAll") return ST.GetString("signal-list-title");
-		if (id[0,2] == "Fr")
-			return ST.GetString2("param-enter-num", 0, MAX_FREE_BLOCKS);
-		return m_extensions[ZmvExtensionType.AutoNumber].GetPropertyName(ST, id);
+		string res;
+		int i, len = m_extensions.size();
+		for (i = 0; i < len; i++)
+		{
+			if (m_extensions[i])
+			{
+				res = m_extensions[i].GetPropertyName(ST, id);
+				if (res.size()) return res;
+			}
+		}
+		return "";
 	}
 	
 	public string GetPropertyValue(string id)
 	{
-		if (id == "Fr40") return (string)m_nFr40;
-		if (id == "Fr60") return (string)m_nFr60;
-		if (id == "Fr70") return (string)m_nFr70;
-		if (id == "Fr80") return (string)m_nFr80;		
-		return m_extensions[ZmvExtensionType.AutoNumber].GetPropertyValue(id);
+		string res;
+		int i, len = m_extensions.size();
+		for (i = 0; i < len; i++)
+		{
+			if (m_extensions[i])
+			{
+				res = m_extensions[i].GetPropertyValue(id);
+				if (res.size()) return res;
+			}
+		}
+		return "";
 	}
 
     public string[] GetPropertyElementList(string id) 
@@ -563,8 +707,11 @@ class ZmvBaseLibrary isclass ZmvInterface
 		if (id == "autoblock")
 		{
 			SetAutoblockProp(!m_bAutoblockProp);
-			if (!m_bAutoblockProp)
-				m_bUseFrequenciesProp = true;
+			int j, count = m_extensions.size();
+			for (j = 0; j < count; j++)
+			{
+				if (m_extensions[j]) m_extensions[j].OnAutoblockPropChanged(m_bAutoblockProp);
+			}
 		}
         else if (id == "semiautomat")
         {
@@ -576,13 +723,7 @@ class ZmvBaseLibrary isclass ZmvInterface
 			m_bRepeater = !m_bRepeater;
 			onRepeaterPropChanged();
 		}
-		else if (id == "UseCodes") 
-		{
-			m_bUseFrequenciesProp = !m_bUseFrequenciesProp;
-			if (!m_bUseFrequenciesProp)
-				SetAutoblockProp(true);
-		}
-		else if (id == "semiRY") 
+		else if (id == "semiRY")
 		{
 			m_bUseSemiRY = !m_bUseSemiRY;
 		}
@@ -592,7 +733,12 @@ class ZmvBaseLibrary isclass ZmvInterface
 		}
 		else
 		{
-			m_extensions[ZmvExtensionType.AutoNumber].LinkPropertyValue(id);
+			int i, len = m_extensions.size();
+			for (i = 0; i < len; i++)
+			{
+				if (m_extensions[i] and m_extensions[i].LinkPropertyValue(id))
+					break;
+			}			
 		}
 
         /*
@@ -607,21 +753,16 @@ class ZmvBaseLibrary isclass ZmvInterface
 
 	public void SetPropertyValue(string id, int val)
 	{
-        if (m_bDebug) Print("SetPropertyValue(int)","id="+id+", val="+val+",ShouldAdjustFrValue()="+ShouldAdjustFrValue());
+        if (m_bDebug) Print("SetPropertyValue(int)","id="+id+", val="+val);
 
-		if (m_extensions[ZmvExtensionType.AutoNumber].SetPropertyValue(id, val)) return;
-		if (id == "Fr40")  m_nFr40 = val;
-		else if (id == "Fr60")  m_nFr60 = val;
-		else if (id == "Fr70")  m_nFr70 = val;
-		else if (id == "Fr80")  m_nFr80 = val;
-		else inherited(id, val);
-
-		if (id[0,2] == "Fr" and ShouldAdjustFrValue())
+		int i, len = m_extensions.size();
+		for (i = 0; i < len; i++)
 		{
-			if (m_nFr40 > 0 and m_nFr60 > 0 and m_nFr40 >= m_nFr60) m_nFr60 = m_nFr40 + 1;
-			if (m_nFr60 > 0 and m_nFr70 > 0 and m_nFr60 >= m_nFr70) m_nFr70 = m_nFr60 + 1;
-			if (m_nFr70 > 0 and m_nFr80 > 0 and m_nFr70 >= m_nFr80) m_nFr80 = m_nFr70 + 1;
+			if (m_extensions[i] and m_extensions[i].SetPropertyValue(id, val))
+				return;
 		}
+
+		inherited(id, val);
  	}
 
 	// public void SetPropertyValue(string id, string val)
@@ -679,8 +820,10 @@ class ZmvBaseLibrary isclass ZmvInterface
 	
 	bool ShouldShowAutoblockLenses(int nLensesState)
 	{
-		if (m_bDebug) Print("ShouldShowAutoblockLenses", "m_bAutoblockCurrent=" + m_bAutoblockCurrent);
-		return m_bAutoblockCurrent;
+		if (m_bDebug) Print("ShouldShowAutoblockLenses", "m_bAutoblockCurrent="+m_bAutoblockCurrent+",");
+		if (m_bAutoblockCurrent) return true;
+		ZmvExtensionInterface ext = getExtByRouteType();
+		return ext and ext.ShowInAutoblock(nLensesState);
 	}
 	
 	string[] GetLenses() 
@@ -711,25 +854,22 @@ if (m_bDebug) PrintArray("GetLenses::lenses=", lenses);
 		return lenses;
 	}
 
-	int  getAlsCodeByFreeBlocks()
-	{
-		if (m_bDebug) Print("getAlsCodeByFreeBlocks", "m_nFreeBlocks="+m_nFreeBlocks+",m_nCurFr80="+m_nCurFr80+",m_nCurFr70="+m_nCurFr70+",m_nCurFr60="+m_nCurFr60+",m_nCurFr40="+m_nCurFr40);
-		if (m_nCurFr80 > 0 and m_nFreeBlocks >= m_nCurFr80) return ZmvAls.ALS_80;
-		if (m_nCurFr70 > 0 and m_nFreeBlocks >= m_nCurFr70) return ZmvAls.ALS_70;
-		if (m_nCurFr60 > 0 and m_nFreeBlocks >= m_nCurFr60) return ZmvAls.ALS_60;
-		if (m_nCurFr40 > 0 and m_nFreeBlocks >= m_nCurFr40) return ZmvAls.ALS_40;
-		return ZmvAls.ALS_0;
-	}
-
+	// Speed limit defined by the extensions for the current lenses state
 	int  GetCurrentSpeedLimitByLensesState()
 	{
-		return 0; //ZmvSignalType.R;
+		ZmvExtensionInterface ext = getExtByRouteType();
+		int limit;
+		if (ext) limit = ext.GetSpeedLimit(/*state=*/m_nLensesState, /*freeBlocks=*/m_nFreeBlocks);
+		else	 limit = 0;
+
+		if (IsDebug()) Print("GetCurrentSpeedLimitByLensesState", "limit="+limit);
+		return limit;
 	}
 
 	int  GetCurrentSpeedLimit()
 	{
 		if (m_bPS) return 20;
-		if (!m_bUseFrequenciesCur) return GetCurrentSpeedLimitByLensesState();
+		if (!UseFrequenciesCur()) return GetCurrentSpeedLimitByLensesState();
 		switch (m_nAlsCode) 
 		{
 			case ZmvAls.ALS_80: return 80;
@@ -833,6 +973,9 @@ if (m_bDebug) Print("setRouteNumber", "m_nextMarker="+!!m_nextMarker);
 				else interval = m_nWaitSecProp;
 			}
 			if (interval == 0 and m_bUseSemiRY) interval = m_nWaitSecRedProp;
+			//no train, no autoblock and no ALS code: it's enough to check rarely
+			if (interval > 0 and !m_enteredTrain and !m_bAutoblockCurrent and m_nAlsCode == ZmvAls.ALS_0)
+				interval = m_nWaitSecRedProp;
 		}
 if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurrent+",m_nJunctionToward="+m_nJunctionToward+",m_enteredTrain="+!!m_enteredTrain+",m_nFreeBlocks="+m_nFreeBlocks+",m_nMaxFreeBlocks="+m_nMaxFreeBlocks+",interval="+interval);
 		return interval;
@@ -873,8 +1016,14 @@ if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurre
 		UpdateSignalState();
 	}
 
+	// The max free blocks count is the max of the frequencies and all "Use" values of the extensions
 	int  FixMaxFreeBlocks(int max)
 	{
+		int i, len = m_extensions.size();
+		for (i = 0; i < len; i++)
+		{
+			if (m_extensions[i]) max = m_extensions[i].FixMaxFreeBlocks(max);
+		}
 		return max;
 	}
 
@@ -885,7 +1034,7 @@ if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurre
 		if (train)
 		{
 			ZmvSignalInterface nextSignal = processSearchNearestZmvSignal(false);
-			if (m_bDebug) Print("PropagateAutoblockIfNeed", "nextSignal=" + nextSignal.GetName());
+			if (m_bDebug and nextSignal) Print("PropagateAutoblockIfNeed", "nextSignal=" + nextSignal.GetName());
 			if (nextSignal) m_signal.PostMessage(nextSignal, "SetAutoblock", "auto", 0);
 		}
 		return true;
@@ -894,49 +1043,6 @@ if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurre
 	public void SetMaxFreeBlocks(int maxFromFrqs) 
 	{
 		m_nMaxFreeBlocks = FixMaxFreeBlocks(maxFromFrqs) + 1;
-	}
-
-	void setCurrentAlsFreeBlocks()
-	{
-		if (m_bDebug) Print("setCurrentAlsFreeBlocks1", "m_bUseFrequenciesCur="+m_bUseFrequenciesCur+",m_nextMarker="+!!m_nextMarker+",m_nFr40="+m_nFr40+",m_nFr60="+m_nFr60+",m_nFr70="+m_nFr70+",m_nFr80="+m_nFr80);
-		int max = 0;
-
-		if (m_nextMarker)
-			m_bUseFrequenciesCur = m_nextMarker.UseArsFrequencies();
-		else
-			m_bUseFrequenciesCur = m_bUseFrequenciesProp;
-
-		if (m_bUseFrequenciesCur)
-		{
-			if (PropagateAutoblockIfNeed())
-				m_bAutoblockCurrent = false;
-			if (m_nextMarker)
-			{
-				m_nCurFr40 = m_nextMarker.GetAlsFreeBlocks(ZmvAls.ALS_40);
-				m_nCurFr60 = m_nextMarker.GetAlsFreeBlocks(ZmvAls.ALS_60);
-				m_nCurFr70 = m_nextMarker.GetAlsFreeBlocks(ZmvAls.ALS_70);
-				m_nCurFr80 = m_nextMarker.GetAlsFreeBlocks(ZmvAls.ALS_80);
-			}
-			else
-			{
-				m_nCurFr40 = m_nFr40;
-				m_nCurFr60 = m_nFr60;
-				m_nCurFr70 = m_nFr70;
-				m_nCurFr80 = m_nFr80;
-			}
-			int max = m_nCurFr80;
-			if (max < m_nCurFr70) max = m_nCurFr70;
-			if (max < m_nCurFr60) max = m_nCurFr60;
-			if (max < m_nCurFr40) max = m_nCurFr40;
-		}
-		else
-		{
-			m_bAutoblockCurrent = true;
-			m_nCurFr40 = m_nCurFr60 = m_nCurFr70 = m_nCurFr80 = 0;
-		}
-
-		SetMaxFreeBlocks(max);
-		if (m_bDebug) Print("setCurrentAlsFreeBlocks2", "m_bUseFrequenciesCur="+m_bUseFrequenciesCur+",m_nMaxFreeBlocks="+m_nMaxFreeBlocks+",m_nCurFr40="+m_nCurFr40+",m_nCurFr60="+m_nCurFr60+",m_nCurFr70="+m_nCurFr70+",m_nCurFr80="+m_nCurFr80);
 	}
 
 	void processNextMarker(ZmvMarker marker) 
@@ -950,7 +1056,7 @@ if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurre
 		}
 
 		m_nextMarker = marker;
-		setCurrentAlsFreeBlocks();
+		UpdateCurrentAlsFreeBlocks();
 	}
 
 	bool processNextSignal(ZmvSignalInterface signal, bool bMarker)
@@ -962,6 +1068,8 @@ if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurre
 			if (!m_nextRepeater) m_nextRepeater = signal;
 			return false;
 		}
+		if (!UseRouteMarker())
+			return false;
 		if (!bMarker) processNextMarker(signal.GetPathMarker());
 		return true;
 	}
@@ -974,8 +1082,9 @@ if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurre
     void processSearchNextObject()
     {
         bool bVehicle = false,
-			 bSignal = false,
-			 bMarker = false;
+			 bSignal  = false,
+			 bMarker  = false,
+			 bUseRouteMarker = UseRouteMarker();
 
 		if (m_bDebug ) Print("processSearchNextObject", "m_nJunctionToward="+m_nJunctionToward);
 
@@ -990,7 +1099,7 @@ if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurre
 			}
 			else if (nextObject.isclass(ZmvMarker))
 			{
-				if (!bMarker and UseRouteMarker() and thesearch.GetFacingRelativeToSearchDirection())
+				if (!bMarker and bUseRouteMarker and thesearch.GetFacingRelativeToSearchDirection())
 				{
 					bMarker = true;
 					processNextMarker(cast<ZmvMarker>(nextObject));
@@ -1022,7 +1131,7 @@ if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurre
 			nextObject = thesearch.SearchNext();
 		}
 
-		if (UseRouteMarker() and !bMarker and m_nextMarker) processNextMarker(null);
+		if (bUseRouteMarker and !bMarker and m_nextMarker) processNextMarker(null);
 		if (m_nJunctionToward < 0) m_nJunctionToward = 0;
 		m_bNextVehicle = bVehicle;
 		m_nextObject = nextObject; 
@@ -1060,7 +1169,14 @@ if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurre
 
     int  GetNewLensesStateByFreeBlocks()
     {
-        if (m_bDebug) Print("GetNewLensesStateByFreeBlocks", "Base");
+        if (m_bDebug) Print("GetNewLensesStateByFreeBlocks", "m_nFreeBlocks="+m_nFreeBlocks);
+		if (m_nextMarker and m_nextMarker.IsClosed()) return ZmvSignalType.R; //Closed route: R only
+		//only the extensions of the current route type choose the state
+		ZmvExtensionInterface ext = getExtByRouteType();
+		int state;
+		if (!ext) state = ZmvSignalType.R;
+		else 	  state = ext.GetLensesStateByFreeBlocks(/*freeBlocks=*/m_nFreeBlocks);
+		if (state > 0) return state;
         return ZmvSignalType.R;
     }
 	
@@ -1181,45 +1297,13 @@ if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurre
 		int  cur = m_nAlsCode;
 		if (m_bPS) 				  
 			m_nAlsCode = ZmvAls.ALS_0;
-		else if (!m_bUseFrequenciesCur) 
+		else if (!m_extFrqs)
 			m_nAlsCode = ZmvAls.ALS_OC;
 		else
-			m_nAlsCode = getAlsCodeByFreeBlocks();
+			m_nAlsCode = m_extFrqs.GetAlsCodeByFreeBlocks(IsMainRoute(), m_nFreeBlocks);
 
-		if (m_bDebug) Print("updateAlsCode","m_nAlsCode="+m_nAlsCode+",m_bPS="+m_bPS+",m_bUseFrequenciesCur="+m_bUseFrequenciesCur);
+		if (m_bDebug) Print("updateAlsCode","m_nAlsCode="+m_nAlsCode+",m_bPS="+m_bPS+",UseFrequenciesCur="+UseFrequenciesCur());
 		return cur != m_nAlsCode;
-	}
-
- 	void setAlsPropertiesInt()
-	{
-		if (m_savedProperties.GetIndexForNamedTag("fr40"))
-		 	m_nFr40 = m_savedProperties.GetNamedTagAsInt("fr40");
-		if (m_savedProperties.GetIndexForNamedTag("fr60"))
-		 	m_nFr60 = m_savedProperties.GetNamedTagAsInt("fr60");
-		if (m_savedProperties.GetIndexForNamedTag("fr70"))
-		 	m_nFr70 = m_savedProperties.GetNamedTagAsInt("fr70");
-		if (m_savedProperties.GetIndexForNamedTag("fr80"))
-		 	m_nFr80 = m_savedProperties.GetNamedTagAsInt("fr80");
-		setCurrentAlsFreeBlocks();
-		if (m_bDebug) Print("setAlsPropertiesIntProps","m_nFr40="+m_nFr40+",m_nFr60="+m_nFr60+",m_nFr70="+m_nFr70+",m_nFr80="+m_nFr80);
-	}
-
-	void setAlsPropertiesInt(Soup db)
-	{
-		m_nFr40 = db.GetNamedTagAsInt("fr40", 2);
-		m_nFr60 = db.GetNamedTagAsInt("fr60", 3);
-		m_nFr70 = db.GetNamedTagAsInt("fr70", 4);
-		m_nFr80 = db.GetNamedTagAsInt("fr80", 5);
-		setCurrentAlsFreeBlocks();
-		if (m_bDebug) Print("setAlsPropertiesInt","m_nFr40="+m_nFr40+",m_nFr60="+m_nFr60+",m_nFr70="+m_nFr70+",m_nFr80="+m_nFr80);
-	}
-
-	void getAlsPropertiesInt(Soup db)
-	{
-		db.SetNamedTag("fr40", m_nFr40);
-		db.SetNamedTag("fr60", m_nFr60);
-		db.SetNamedTag("fr70", m_nFr70);
-		db.SetNamedTag("fr80", m_nFr80);
 	}
 
 	void updateRoutePointerState() 
@@ -1274,7 +1358,8 @@ if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurre
 		}
 		else
 		{
-			state = m_signal.RED;
+			state = GetUseSignalState(m_nLensesState);
+			if (state < 0) state = m_signal.RED;
 		}
         if (m_bDebug) Print("GetSignalStateByLensesState:","m_nLensesState="+m_nLensesState+",state="+state);
         return state;
@@ -1379,6 +1464,12 @@ if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurre
 	string GetCurrentStateDisplayValue(StringTable ST)
 	{
         if (m_nLensesState == ZmvSignalType.B) return ST.GetString("signal-state-b");
+		ZmvExtensionInterface ext = getExtByRouteType();
+		if (ext) 
+		{
+			string res = ext.GetStateDisplayValue(ST, m_nLensesState);
+			if (res.size()) return res;
+		}		 
 		return ST.GetString("signal-state-r");
 	}
 	
@@ -1456,7 +1547,7 @@ if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurre
 	}
 	//#endregion
     //#region API =========================================================================================
-    public bool GetAutoblockCur() 
+    public bool IsAutoblockCurrent() 
 	{ 
 		return m_bAutoblockCurrent;
 	}
@@ -1512,9 +1603,18 @@ if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurre
         string s = GetModeContentForEditor(mST);
 		if (!m_bRepeater)
 		{
-			s = s + 
-				GetUseSignalsContentBaseForEditor(mST) +
-				GetAlsCodesContent(mST);
+			s = s + GetUseSignalsContentBaseForEditor(mST);
+			string res;
+			int i, len = m_extensions.size();
+			for (i = 0; i < len; i++)
+			{
+				if (m_extensions[i]) 
+				{
+					res = m_extensions[i].GetContentForEditor(mST);
+					if (res.size())
+						s = s + res;
+				}					
+			}				
 		}
 
 		return  s + getOptionalContentForEditor(mST);
@@ -1560,8 +1660,18 @@ if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurre
 
 		if (m_nLensesManualState >= 0)
 		{
+			int count = GetFreeBlocksToUse(m_nLensesManualState);
+			if (count >= 0) return count;
 			if (m_nLensesManualState == ZmvSignalType.B) return m_nMaxFreeBlocks;
 			return 0; 
+		}
+
+		if (m_bSemiAutoCurrent and m_bUseSemiRY) //Semiauto RY: the signal is open until the train stops
+		{
+			if (m_bNextVehicle or m_bEnteredTrainStopped) return 0;
+			int ry = GetFreeBlocksToUse(ZmvSignalType.RY);
+			if (ry < 0) ry = 1;
+			return ry;
 		}
 
         if (m_bSemiAutoCurrent or !m_nextObject or m_bNextVehicle)
@@ -1671,11 +1781,13 @@ if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurre
 		{
 			m_bDebug = true;
 			m_signal.SetDebugMode(true);
+			setExtensionsDebug();
 		}
 		else if (msg.minor == "live://debug_off")
 		{
 			m_bDebug = false;
 			m_signal.SetDebugMode(false);
+			setExtensionsDebug();
 		}
 	}
 	
@@ -1867,11 +1979,7 @@ if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurre
     {
         if (m_bDebug) Print("GetProperties","");        
         GetPropertiesInt(db);
-		if (m_bSuveyor)
-		{
-			m_extensions[ZmvExtensionType.AutoNumber].GetProperties(db);
-		}
-		else
+		if (!m_bSuveyor)
 		{
 			int privateStateEx = ZmvSignalExTypes.GetSignalEx(m_nLensesState, m_bPS);
 			db.SetNamedTag("privateStateEx", privateStateEx);
@@ -1884,7 +1992,6 @@ if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurre
     {
         if (m_bSuveyor)
 		{
-			m_extensions[ZmvExtensionType.AutoNumber].SetProperties(db);
 			bool bNewAsset = (db.GetIndexForNamedTag("autoblock") < 0);        
 			if (m_bDebug) Print("SetProperties","bNewAsset=" + bNewAsset);
 			if (bNewAsset)
@@ -1897,6 +2004,7 @@ if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurre
 			if (m_bDebug) Print("SetProperties","");
 			SetPropertiesInt(db);
 		}
+
 		m_bReady = m_bFirtStateUpdate = true;
 		updateSignalStateInt(true);
     }
@@ -1912,7 +2020,7 @@ if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurre
 	}
 	//#endregion
     //#region Init ========================================================================================
-	Soup[] getEffectsConfigs(Soup config)
+	Soup[] GetEffectsConfigs(Soup config)
 	{
 		Soup[] res = new Soup[0];
 		Soup meshContainer = config.GetNamedSoup("mesh-table");
@@ -1933,7 +2041,7 @@ if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurre
     {        
 		if (m_bDebug) Print("InitLenseTypes","");
 
-        Soup[] effects = getEffectsConfigs(config);
+        Soup[] effects = GetEffectsConfigs(config);
 		Soup options = config.GetNamedSoup("extensions");
         
         m_allLenses = new ZmvLensesData();
@@ -1970,8 +2078,6 @@ if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurre
         {        
             lenseCur = new ZmvLensesData();
             lenseCur.AddLense(ZmvLenseType.scW);
-            //m_signalTypes[ZmvSignalType.W] = lenseCur;
-            //m_allLenses.AddLense(ZmvLenseType.scW);
 			AddSignalType(ZmvSignalType.W, lenseCur);
             if (m_bDebug) Print("InitLenseTypes","ZmvSignalType.W, m_allLenses.GetLenses().size()="+m_allLenses.GetLenses().size());
         }
@@ -1980,14 +2086,20 @@ if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurre
         {        
             m_allLenses.AddLense(ZmvLenseType.scWf);
         }
+
+		//the lenses types of the extensions (in ZmvExtensionType order: UseMain registers RY before UseTurn needs it)
+		int i, len = m_extensions.size();
+		for (i = 0; i < len; i++)
+		{
+			if (m_extensions[i])
+				m_extensions[i].InitLenses(/*config=*/config, /*effects=*/effects);
+		}
     }
 
 	void InitSignalEvents() 
 	{
 		m_prevSignal = processSearchNearestZmvSignal(true);
 		m_signal.AddObjectEnterOrLeaveHandler();
-		m_bUseFrequenciesCur = true;
-		m_nCurFr40 = -1;
 	}
 
     public void Init(Asset asset)
@@ -2007,18 +2119,17 @@ if (m_bDebug) Print("GetCheckerInterval", "m_bSemiAutoCurrent="+m_bSemiAutoCurre
         m_nWaitSecRedProp = options.GetNamedTagAsInt("sec_wait_red", m_nWaitSecRedProp);
         m_bContainsRoutePointer = (config.GetNamedSoup("mesh-table").GetNamedSoup("default").GetNamedSoup("effects").GetNamedSoup("m11").CountTags() != 0);
         m_bSemiAutomatType = options.GetNamedTagAsBool("semiautomat", false);
-        InitLenseTypes(config);
-
-		m_bCanUseSemiRY = m_bSemiAutomatType and UseSignalType(ZmvSignalType.RY);
-        if (m_bDebug) Print("Init1", "m_bSemiAutomatType="+m_bSemiAutomatType+",m_bCanUseSemiRY="+m_bCanUseSemiRY);
 		if (m_bSuveyor)
 		{
 			m_bDebug = m_bDebug or IsDebug();
 			m_signal.SetDebugMode(m_bDebug);
-			m_savedProperties = Constructors.NewSoup();;
-			m_extensions[ZmvExtensionType.AutoNumber] = 
-				ZmvExtesionFactory.GetInstance(ZmvExtensionType.AutoNumber, me);
+			m_savedProperties = Constructors.NewSoup();
 		}
+		initExtensions(options);
+        InitLenseTypes(config);
+
+		m_bCanUseSemiRY = m_bSemiAutomatType and UseSignalType(ZmvSignalType.RY);
+        if (m_bDebug) Print("Init1", "m_bSemiAutomatType="+m_bSemiAutomatType+",m_bCanUseSemiRY="+m_bCanUseSemiRY);
 		InitSignalEvents();
 	}
 	//#endregion

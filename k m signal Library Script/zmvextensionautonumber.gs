@@ -86,7 +86,7 @@ class ZmvExtensionAutonumber isclass ZmvExtensionInterface
 
 	void propagateSignalsNumbers(bool forward) 
 	{		
-		int num = getTableNumberInt(m_interace.GetSignal().GetTableString());
+		int num = getTableNumberInt(m_interface.GetSignal().GetTableString());
 		//Print("propagateSignalsNumbers", "num="+num+",forward="+forward);
 		propagateSignalsNumbers(num, forward);
 	}
@@ -98,7 +98,7 @@ class ZmvExtensionAutonumber isclass ZmvExtensionInterface
 		object nextObject;
 		ZmvSignalInterface signal;
 		int  i = 0;
-		GSTrackSearch thesearch = m_interace.GetSignal().BeginTrackSearch(forward);
+		GSTrackSearch thesearch = m_interface.GetSignal().BeginTrackSearch(forward);
 		while (true)
 		{
 			nextObject = thesearch.SearchNext();
@@ -128,17 +128,17 @@ class ZmvExtensionAutonumber isclass ZmvExtensionInterface
     }
 	//#endregion Process
 	//#region Editor ==================================================================================================
-	public string GetContentForEditor(StringTable ST)
+	public string GetOptionalContentForEditor(StringTable ST)
 	{
 		if (m_bShowAllContent)
 		{
-			return m_interace.GetPropertyHTML(ST.GetString("autonumber"), "V", "autonumber", "") + 
-				   m_interace.GetPropertyHTML(ST.GetString("autonumber-count"), m_nAutonumberCount, "autonumber-count", "") +
-				   m_interace.GetPropertyHTML(ST.GetString("autonumber-step"),  m_nAutonumberStep, "autonumber-step", "") +
-				   m_interace.GetPropertyHTML(ST.GetString1("autonumber-forward", m_nAutonumberCount), "", "autonumber-forward", "") +
-				   m_interace.GetPropertyHTML(ST.GetString1("autonumber-backward", m_nAutonumberCount), "", "autonumber-backward", "");
+			return m_interface.GetPropertyHTML(/*name=*/ST.GetString("autonumber"), /*value=*/"V", /*valueId=*/"autonumber", /*allPref=*/"") + 
+				   m_interface.GetPropertyHTML(/*name=*/ST.GetString("autonumber-count"), /*value=*/m_nAutonumberCount, /*valueId=*/"autonumber-count", /*allPref=*/"") +
+				   m_interface.GetPropertyHTML(/*name=*/ST.GetString("autonumber-step"),  /*value=*/m_nAutonumberStep, /*valueId=*/"autonumber-step", /*allPref=*/"") +
+				   m_interface.GetPropertyHTML(/*name=*/ST.GetString1("autonumber-forward", m_nAutonumberCount), /*value=*/"", /*valueId=*/"autonumber-forward", /*allPref=*/"") +
+				   m_interface.GetPropertyHTML(/*name=*/ST.GetString1("autonumber-backward", m_nAutonumberCount), /*value=*/"", /*valueId=*/"autonumber-backward", /*allPref=*/"");
 		}
-		return	m_interace.GetPropertyHTML(ST.GetString("autonumber"), ">", "autonumber", "");
+		return	m_interface.GetPropertyHTML(/*name=*/ST.GetString("autonumber"), /*value=*/">", /*valueId=*/"autonumber", /*allPref=*/"");
 	}
 
 	public string GetPropertyType(string id)
