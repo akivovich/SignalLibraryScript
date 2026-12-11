@@ -1,4 +1,4 @@
-include "zmvextensioninterface.gs"
+include "zmv_extension_interface.gs"
 
 // Shunt signal W.
 // Marker mode (WYGYR signals): W is used on the Maneuver route only, can be shown in autoblock mode (by properties).

@@ -1,4 +1,4 @@
-include "zmvextensioninterface.gs"
+include "zmv_extension_interface.gs"
 
 // Turn routes: YfY (blinking Y + Y) and YY (Y + Y). YfY has the priority.
 // RY for the turn routes is taken from ZmvExtensionUseMain.

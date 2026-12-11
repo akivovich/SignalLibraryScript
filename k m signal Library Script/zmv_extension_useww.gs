@@ -1,4 +1,4 @@
-include "zmvextensioninterface.gs"
+include "zmv_extension_interface.gs"
 
 // Double white signal WW. It is used on the Main route only (other routes use W, see ZmvExtensionUseShunt).
 class ZmvExtensionUseWW isclass ZmvExtensionInterface

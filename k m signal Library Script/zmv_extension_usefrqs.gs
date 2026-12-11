@@ -1,4 +1,4 @@
-include "zmvextensioninterface.gs"
+include "zmv_extension_interface.gs"
 
 // ALS frequencies by free blocks (Fr40, Fr60, Fr70, Fr80).
 class ZmvExtensionUseFrqs isclass ZmvExtensionInterface

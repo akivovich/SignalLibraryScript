@@ -1,5 +1,5 @@
 include "Signal.gs"
-include "zmvConsts.gs"
+include "zmv_consts.gs"
 include "zmvMarker.gs"
 
 //API:

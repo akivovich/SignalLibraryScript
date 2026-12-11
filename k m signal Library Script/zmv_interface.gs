@@ -1,4 +1,4 @@
-include "zmvSignalInterface.gs"
+include "zmv_signal_interface.gs"
 
 //#region ZmvLensesData ===================================================================================
 class ZmvLensesData

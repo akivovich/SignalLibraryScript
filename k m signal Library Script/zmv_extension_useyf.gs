@@ -1,4 +1,4 @@
-include "zmvextensioninterface.gs"
+include "zmv_extension_interface.gs"
 
 // Blinking Y signal (Depot passing signal).
 class ZmvExtensionUseYf isclass ZmvExtensionInterface

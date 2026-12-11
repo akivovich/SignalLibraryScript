@@ -1,4 +1,4 @@
-include "zmvextensioninterface.gs"
+include "zmv_extension_interface.gs"
 
 // Main routes: G (GR signals) and RY, Y, YG (YGR signals and descendants).
 class ZmvExtensionUseMain isclass ZmvExtensionInterface

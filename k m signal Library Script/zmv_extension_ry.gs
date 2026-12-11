@@ -1,4 +1,4 @@
-include "zmvextensioninterface.gs"
+include "zmv_extension_interface.gs"
 
 // RY.
 class ZmvExtensionRY isclass ZmvExtensionInterface

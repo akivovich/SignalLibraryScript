@@ -1,10 +1,10 @@
 include "ZmvSignalLibraryInterface.gs"
-include "ZmvInterface.gs"
-include "zmvwrlibrary.gs"
-include "zmvgrlibrary.gs"
-include "zmvygrlibrary.gs"
-include "zmvwygyrlibrary.gs"
-include "zmvoplibrary.gs"
+include "zmv_interface.gs"
+include "zmv_wr_library.gs"
+include "zmv_gr_library.gs"
+include "zmv_ygr_library.gs"
+include "zmv_wygyr_library.gs"
+include "zmv_op_library.gs"
 
 class ZmvSignalLibrary isclass ZmvSignalLibraryInterface
 {

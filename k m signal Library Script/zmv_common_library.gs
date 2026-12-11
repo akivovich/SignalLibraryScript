@@ -5,10 +5,10 @@ include "trackside.gs"
 include "GSTrackSearch.gs"
 include "trackmark.gs"
 include "zmvsignallibraryinterface.gs"
-include "zmvsignalinterface.gs"
-include "zmvinterface.gs"
+include "zmv_signal_interface.gs"
+include "zmv_interface.gs"
 include "ZmvMarker.gs"
-include "zmvextensioninterface.gs"
+include "zmv_extension_interface.gs"
 
 //#region ZmvBaseLibrary ==================================================================================
 class ZmvBaseLibrary isclass ZmvInterface
@@ -577,7 +577,7 @@ class ZmvBaseLibrary isclass ZmvInterface
 	}
 
 	string GetUseOnlyManualSignalsContentForEditor(StringTable ST)
-	{		
+	{
 		string content = GetUseSignalPropertyHTML(
 							/*name=*/ST.GetString("signal-use-r"), 
 							/*nameId=*/"nameR", 
@@ -596,6 +596,16 @@ class ZmvBaseLibrary isclass ZmvInterface
 						/*valueId=*/null,
 						/*allPref=*/null
 					  );
+
+		int i, len = m_extensions.size();
+		for (i = 0; i < len; i++)
+		{
+			if (m_extensions[i])
+				content = content + 
+						  m_extensions[i].GetUseOnlyManualSignalsContentForEditor(ST);
+		}
+
+
 		if (m_bContainsLensePS)
 			content = content + 
 					  GetUseSignalPropertyHTML(

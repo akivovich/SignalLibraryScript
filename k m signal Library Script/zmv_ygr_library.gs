@@ -1,4 +1,4 @@
-include "zmvcommonlibrary.gs"
+include "zmv_common_library.gs"
 
 // Y, G, R signal.
 // The signal lenses states are provided by the extensions (see ZmvExtesionFactory.CreateSet): UseMain, UseFrqs.

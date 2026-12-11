@@ -1,7 +1,7 @@
-include "zmvLenses.gs"
+include "zmv_lenses.gs"
 include "zmvsignallibraryinterface.gs"
-include "zmvsignalinterface.gs"
-include "zmvinterface.gs"
+include "zmv_signal_interface.gs"
+include "zmv_interface.gs"
 include "ZmvLensesLibraryInterface.gs"
 
 class ZmvSignal isclass ZmvSignalInterface

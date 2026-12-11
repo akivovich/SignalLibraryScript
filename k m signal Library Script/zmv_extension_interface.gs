@@ -1,13 +1,13 @@
-include "zmvinterface.gs"
-include "zmvsignalinterface.gs"
-include "zmvextensionusemain.gs"
-include "zmvextensionuseshunt.gs"
-include "zmvextensionuseturn.gs"
-include "zmvextensionuseyf.gs"
-include "zmvextensionuseww.gs"
-include "zmvextensionautonumber.gs"
-include "zmvextensionusefrqs.gs"
-include "zmvextensionry.gs"
+include "zmv_interface.gs"
+include "zmv_signal_interface.gs"
+include "zmv_extension_usemain.gs"
+include "zmv_extension_useshunt.gs"
+include "zmv_extension_useturn.gs"
+include "zmv_extension_useyf.gs"
+include "zmv_extension_useww.gs"
+include "zmv_extension_autonumber.gs"
+include "zmv_extension_usefrqs.gs"
+include "zmv_extension_ry.gs"
 
 // Indexes in the library extensions array.
 // The array is processed in this order, so the order is also the order of the content in the Properties Editor.

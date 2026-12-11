@@ -1,4 +1,4 @@
-include "zmvcommonlibrary.gs"
+include "zmv_common_library.gs"
 
 //#region ZmvBaseWRLibrary ==========================================================================
 // Common behavior of the semiauto/depo signals with W (WR, WRW) or Yf (YR) lenses.

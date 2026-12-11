@@ -1,4 +1,4 @@
-include "zmvcommonlibrary.gs"
+include "zmv_common_library.gs"
 
 // The signals of the WYGYR family work by the route type (Main, Turn, Shunt).
 // The signal lenses states are provided by the extensions (see ZmvExtesionFactory.CreateSet):
