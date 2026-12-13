@@ -172,11 +172,7 @@ class ZmvExtensionUseShunt isclass ZmvExtensionInterface
 	public void InitLenses(Soup config, Soup[] effects)
 	{
 		bool bW = m_interface.IsLenseInConfig(/*effects=*/effects, /*lense=*/ZmvLenseType.scW);
-		if (!bW)
-		{
-			ZmvSignalInterface signal = m_interface.GetSignal();
-			signal.Exception("Shunt "+signal.GetName()+" doesn't contain Wight lense");
-		}		
+		if (!bW) Exception(" doesn't contain W lense");
 		//Add ZmvSignalType.W signal type
 		ZmvLensesData lenseCur = new ZmvLensesData();
 		lenseCur.AddLense(ZmvLenseType.scW);

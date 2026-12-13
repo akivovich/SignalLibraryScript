@@ -175,27 +175,22 @@ class ZmvExtensionUseTurn isclass ZmvExtensionInterface
 		 	 bYt = m_interface.IsLenseInConfig(/*effects=*/effects, /*lense=*/ZmvLenseType.scYt),
 			 bYf = m_interface.IsLenseInConfig(/*effects=*/effects, /*lense=*/ZmvLenseType.scYf);
 		
-		if (bR and bY and m_extRY)
+		if (!bY or !bYt or !bYf) Exception(" doesn't contain any of Y, Yt or Yf lenses");
+
+		if (m_extRY)
 			m_extRY.InitLenses(config, effects);
 
 		ZmvLensesData lenseCur;
-		if (bY and bYt)
-		{
-			lenseCur = new ZmvLensesData();
-			lenseCur.AddLense(ZmvLenseType.scY);
-			lenseCur.AddLense(ZmvLenseType.scYt);
-			m_interface.AddSignalType(/*signalType=*/ZmvSignalType.YY, /*data=*/lenseCur);
-			if (m_bDebug) Print("InitLenses", "ZmvSignalType.YY");
-		}
-
-		if (bY and bYf)
-		{
-			lenseCur = new ZmvLensesData();
-			lenseCur.AddLense(ZmvLenseType.scYt);
-			lenseCur.AddLense(ZmvLenseType.scYf);
-			m_interface.AddSignalType(/*signalType=*/ZmvSignalType.YfY, /*data=*/lenseCur);
-			if (m_bDebug) Print("InitLenses", "ZmvSignalType.YfY");
-		}
+		lenseCur = new ZmvLensesData();
+		lenseCur.AddLense(ZmvLenseType.scY);
+		lenseCur.AddLense(ZmvLenseType.scYt);
+		m_interface.AddSignalType(/*signalType=*/ZmvSignalType.YY, /*data=*/lenseCur);
+		if (m_bDebug) Print("InitLenses", "ZmvSignalType.YY");
+		lenseCur = new ZmvLensesData();
+		lenseCur.AddLense(ZmvLenseType.scYt);
+		lenseCur.AddLense(ZmvLenseType.scYf);
+		m_interface.AddSignalType(/*signalType=*/ZmvSignalType.YfY, /*data=*/lenseCur);
+		if (m_bDebug) Print("InitLenses", "ZmvSignalType.YfY");
 	}
 	//#endregion Init
 };

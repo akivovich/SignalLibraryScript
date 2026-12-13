@@ -3,11 +3,9 @@
 */
 include "ScenarioBehavior.gs"
 include "World.gs"
-//include "World1.gs"
 include "Browser.gs"
-//include "common.gs"
-include "ZmvSignalInterface.gs"
-include "ZmvConsts.gs"
+include "zmvSignalInterface.gs"
+include "zmv_consts.gs"
 
 class SignalInfo
 {
@@ -334,7 +332,10 @@ class AlsHud isclass ScenarioBehavior
 		m_signalInfo.signal = signal;
 		m_signalInfo.stateEx = props.GetNamedTagAsInt("privateStateEx",-1);
 		m_signalInfo.invisible = invisible;
-		m_signalInfo.alsCodeNext = props.GetNamedTagAsInt("MSig-als-fq", ALS_OC);
+		int alsCodeNext = props.GetNamedTagAsInt("MSig-als-fq", ALS_OC);
+		if (alsCodeNext == ALS_OC and m_signalInfo.alsCode >= ALS_40 and signal.GetSignalState() == signal.RED)
+			alsCodeNext = ALS_0;
+		m_signalInfo.alsCodeNext = alsCodeNext;
 		if (m_signalInfo.distanceToVeh < 0 and m_signalInfo.distance < 1)
 		{
 			m_signalInfo.alsCode = m_signalInfo.alsCodeNext;

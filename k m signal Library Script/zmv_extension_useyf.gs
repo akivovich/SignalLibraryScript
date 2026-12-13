@@ -111,13 +111,12 @@ class ZmvExtensionUseYf isclass ZmvExtensionInterface
 	public void InitLenses(Soup config, Soup[] effects)
 	{
 		bool bYf = m_interface.IsLenseInConfig(/*effects=*/effects, /*lense=*/ZmvLenseType.scYf);
-		if (bYf)
-		{
-			ZmvLensesData lenseCur = new ZmvLensesData();
-			lenseCur.AddLense(ZmvLenseType.scYf);
-			m_interface.AddSignalType(/*signalType=*/ZmvSignalType.Yf, /*data=*/lenseCur);
-			if (m_bDebug) Print("InitLenses", "ZmvSignalType.Yf");
-		}
+		if (!bYf) Exception(" doesn't contain Yf lense");
+
+		ZmvLensesData lenseCur = new ZmvLensesData();
+		lenseCur.AddLense(ZmvLenseType.scYf);
+		m_interface.AddSignalType(/*signalType=*/ZmvSignalType.Yf, /*data=*/lenseCur);
+		if (m_bDebug) Print("InitLenses", "ZmvSignalType.Yf");
 	}
 	//#endregion Init
 };

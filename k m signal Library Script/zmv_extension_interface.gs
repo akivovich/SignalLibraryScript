@@ -1,5 +1,5 @@
 include "zmv_interface.gs"
-include "zmv_signal_interface.gs"
+include "zmvSignalInterface.gs"
 include "zmv_extension_usemain.gs"
 include "zmv_extension_useshunt.gs"
 include "zmv_extension_useturn.gs"
@@ -38,6 +38,12 @@ class ZmvExtensionInterface
 	void Print(string method, string s)
 	{
 		m_interface.Print(GetDebugPref() + method, s);
+	}
+
+	void Exception(string s)
+	{
+		ZmvSignalInterface signal = m_interface.GetSignal();
+		signal.Exception(GetDebugPref() + "::" + signal.GetName() + s);
 	}
 
 	public void SetDebug(bool debug) { m_bDebug = debug; }
@@ -223,16 +229,19 @@ static class ZmvExtesionFactory
 		}
 		else if (signalType == "WYGYR")
 		{
+			bool bW = interface.IsLenseInConfig(/*lense=*/ZmvLenseType.scW);
+			bool bG = interface.IsLenseInConfig(/*lense=*/ZmvLenseType.scG);
 			ZmvExtensionInterface extRY = CreateRY(/*interface=*/interface, /*bSemiAutoType=*/true, /*bSemiAutoCurOnly=*/false);
-			addMain( /*set=*/set, /*interface=*/interface, /*bSemiAutoType=*/true, /*extRY=*/extRY);
-			addShunt(/*set=*/set, /*interface=*/interface, /*useArsW=*/true, /*extRY=*/extRY);
+			if (bG) addMain( /*set=*/set, /*interface=*/interface, /*bSemiAutoType=*/true, /*extRY=*/extRY);
+			if (bW) addShunt(/*set=*/set, /*interface=*/interface, /*useArsW=*/true, /*extRY=*/extRY);
 			addTurn( /*set=*/set, /*interface=*/interface, /*extRY=*/extRY);
 			addFrqs( /*set=*/set, /*interface=*/interface, /*onlyFr40=*/false);
 		}
 		else if (signalType == "YWYR")
 		{
+			bool bW = interface.IsLenseInConfig(/*lense=*/ZmvLenseType.scW);
 			ZmvExtensionInterface extRY = CreateRY(/*interface=*/interface, /*bSemiAutoType=*/true, /*bSemiAutoCurOnly=*/false);
-			addShunt(/*set=*/set, /*interface=*/interface, /*useArsW=*/true, /*extRY=*/extRY);
+			if (bW)	addShunt(/*set=*/set, /*interface=*/interface, /*useArsW=*/true, /*extRY=*/extRY);
 			addTurn( /*set=*/set, /*interface=*/interface, /*extRY=*/extRY);
 			addFrqs( /*set=*/set, /*interface=*/interface, /*onlyFr40=*/false);
 		}

@@ -5,7 +5,7 @@ include "trackside.gs"
 include "GSTrackSearch.gs"
 include "trackmark.gs"
 include "zmvsignallibraryinterface.gs"
-include "zmv_signal_interface.gs"
+include "zmvSignalInterface.gs"
 include "zmv_interface.gs"
 include "ZmvMarker.gs"
 include "zmv_extension_interface.gs"
@@ -81,6 +81,7 @@ class ZmvBaseLibrary isclass ZmvInterface
 	void onRepeaterPropChanged();
 	void updateSignalStateInt(bool force);
 	void UpdateLensesState(bool force);
+	Soup[] GetEffectsConfigs(Soup config);
 	ZmvExtensionInterface getExtByRouteType();
 
 	ZmvSignalInterface processSearchNearestZmvSignal(bool backDir);
@@ -814,6 +815,13 @@ class ZmvBaseLibrary isclass ZmvInterface
 				return true;
 		}
 		return false;
+	}
+
+	public bool IsLenseInConfig(string/*ZmvLenseType*/ lense) 
+	{ 
+		Soup config = m_signal.GetAsset().GetConfigSoup();
+		Soup[] effects = GetEffectsConfigs(config);
+		return IsLenseInConfig(effects, lense);
 	}
 
 	public void AddSignalType(int/*ZmvSignalType*/ signalType, ZmvLensesData data)

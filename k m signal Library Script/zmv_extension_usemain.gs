@@ -269,6 +269,8 @@ class ZmvExtensionUseMain isclass ZmvExtensionInterface
 			 ygt = options.GetNamedTagAsBool("ygt", false),
 			 ygd = options.GetNamedTagAsBool("ygd", false);
 
+		if (!bG and !bY) Exception(" doesn't contain any of Y or G lenses");
+
 		m_bContainsLenseG = bG;
 		m_bContainsLenseY = bY;
 		m_bUseYG = bY and bG;

@@ -1,6 +1,6 @@
 include "zmv_lenses.gs"
 include "zmvsignallibraryinterface.gs"
-include "zmv_signal_interface.gs"
+include "zmvSignalInterface.gs"
 include "zmv_interface.gs"
 include "ZmvLensesLibraryInterface.gs"
 

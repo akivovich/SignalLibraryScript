@@ -1,4 +1,4 @@
-include "zmv_signal_interface.gs"
+include "zmvSignalInterface.gs"
 
 //#region ZmvLensesData ===================================================================================
 class ZmvLensesData
@@ -84,6 +84,7 @@ class ZmvInterface
 
     public bool UseSignalType(int type) { return false; }
     public bool IsLenseInConfig(Soup[] effects, string/*ZmvLenseType*/ lense) { return false; }
+    public bool IsLenseInConfig(string/*ZmvLenseType*/ lense) { return false; }
     public void AddSignalType(int/*ZmvSignalType*/ signalType, ZmvLensesData data) {}   //register and add lenses to all lenses
     public bool IsAutoblockCurrent() { return false; }
     public bool IsAutoblockProp() { return false; }

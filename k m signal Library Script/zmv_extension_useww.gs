@@ -112,14 +112,13 @@ class ZmvExtensionUseWW isclass ZmvExtensionInterface
 	{
 		bool bW  = m_interface.IsLenseInConfig(/*effects=*/effects, /*lense=*/ZmvLenseType.scW);
 		bool bWW = m_interface.IsLenseInConfig(/*effects=*/effects, /*lense=*/ZmvLenseType.scWW);
-		if (bW and bWW)
-		{
-			ZmvLensesData lenseCur = new ZmvLensesData();
-			lenseCur.AddLense(ZmvLenseType.scW);
-			lenseCur.AddLense(ZmvLenseType.scWW);
-			m_interface.AddSignalType(/*signalType=*/ZmvSignalType.WW, /*data=*/lenseCur);
-			if (m_bDebug) Print("InitLenses", "ZmvSignalType.WW");
-		}
+		if (!bW or !bWW) Exception(" doesn't contain one of bW or bWW lense");
+
+		ZmvLensesData lenseCur = new ZmvLensesData();
+		lenseCur.AddLense(ZmvLenseType.scW);
+		lenseCur.AddLense(ZmvLenseType.scWW);
+		m_interface.AddSignalType(/*signalType=*/ZmvSignalType.WW, /*data=*/lenseCur);
+		if (m_bDebug) Print("InitLenses", "ZmvSignalType.WW");
 	}
 	//#endregion Init
 };
