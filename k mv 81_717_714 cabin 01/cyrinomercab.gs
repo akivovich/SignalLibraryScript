@@ -20,7 +20,9 @@ include "CyriScriptSecondary.gs"
 class CyriCabinData isclass CabinData
 {
 	public float kb;				//положение контроллера
-
+	public int   kvPos;				//активная позиция контроллера (-3..3) — единый источник истины
+	public float brakeLevel;		//текущий уровень торможения (0.0..1.0) — единый для крана и ползунков HUD
+	public float trainBrake = 2.0;	//положение крана 013 (позиция 5 — служебное I; в train-auto-brake передаётся с масштабом 4/7)
 	public bool AKB; 				//тумблер "батареи"
 	public bool AKB_c;				//синхронизированное состояние "батареи"	
 	public bool rc1 = true;			//тумблер "РЦ-1"
@@ -48,6 +50,9 @@ class CyriCabinData isclass CabinData
 	public bool salon;				//тумблер "Освещение салона"
 	public bool salon_sent;         //отправленное значение (кеш)
 	public bool salon_c;			//синхронизированное состояние "Освещение салона"
+	public bool radio;				//тумблер "Автоинформатор/Радио"
+	public int  generation;         //номер текущего объекта кабины (для остановки потоков старых объектов)
+	public int  selfDoorMsgCount;   //счётчик собственных сообщений Cab от DoorsControl
 };
 
 class CyriNomerCab isclass DefaultLocomotiveCabin
@@ -98,11 +103,17 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 	//bool m_vz1Locked;	
 	bool m_lsd, m_rk, m_rp, m_lsn, m_lkvc, m_ln, m_lkvd, m_lvd, m_lkt, m_lst;	
 	bool m_lampArs, m_lampLeftDoors, m_lampRightDoors, m_lampLkvp, m_lampLzp, m_lampPt;	
-	bool m_ALSG, m_simpleModeThread, m_controlThread,
+	int  m_generation = 0;
+	bool m_ALSG, m_simpleModeThread, 
+		 m_controlThread, 
+		 m_compressorThread, 
+		 m_brakeSounderThread,
 		 m_simpleMode, m_workMode;
 	bool m_arsStart, m_arsStopping;
 	bool m_passedRed;
 	int  m_speedLimit;
+	int  m_lsdSeq;
+	bool m_throttleLampsBusy;
 	bool m_HorLiftDoorsOpened;
 	bool m_alsThread_LocoChanged, m_isFrontmost;
 	bool m_arsOch, m_ars0, m_ars4, m_ars6, m_ars7, m_ars8, m_rs;
@@ -115,10 +126,12 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 	void BatteryChanged(bool restore);
 	void ArsChanged(bool restore);
 	void AlsChanged();
+	void FaryChanged();
 	void BpsnChanged();
 	void MotCompChanged();
 	void SalonChanged();
 	void SyncDoorsState();
+	Train SyncTrain();
 
 	thread void ArsStopThread();
 
@@ -127,6 +140,11 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 		Interface.Print("CyriCab::"+loco.GetName()+":"+info);
 	}
 	
+    bool IsOwner()
+    {
+        return m_cd and m_cd.generation == m_generation;
+    }	
+
 	void PlaySound(string sound)
 	{
 		World.PlaySound(GetAsset(),"sound/"+sound,1.0f,2,10,loco,"a.cabfront");
@@ -135,12 +153,17 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 	//For Scenarios
 	void PostBroadcastTrainMessage(string minor) 
 	{
+		if (!SyncTrain()) return;
+		Print("PostBroadcastTrainMessage::"+minor);
 		m_train.PostMessage(null, "Cab", minor, 0.2);
 	}
 
 	bool IsLastVehicle()
 	{
-		Vehicle[] vehicles = m_train.GetVehicles();
+		Train train = SyncTrain();
+		if (!train) return false;
+		Vehicle[] vehicles = train.GetVehicles();
+		if (vehicles.size() == 0) return false;
 		return (loco == vehicles[vehicles.size()-1]);
 	}
 	
@@ -169,6 +192,7 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 	void TrainDoorsOperate(bool open, bool right)
 	{
 		Print("TrainDoorsOperate:open="+open+",right="+right);
+		if (!SyncTrain()) return;
 		Vehicle[] vehicles = m_train.GetVehicles();
 		int i, len = vehicles.size();
 		for (i = 0; i < len; i++) 
@@ -186,19 +210,18 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 		}
 		else
 		{		
+			if (!SyncTrain()) return;
 			Vehicle v;
 			Vehicle[] vehicles = m_train.GetVehicles();
 			int i, len = vehicles.size();
-			bool fary_on  = cmd == "fary_on",
-				 fary_off = cmd == "fary_off";
+			bool fary_on  = (cmd == "fary_on" or cmd == "fary_rev"),
+				 fary_off = (cmd == "fary_off");
 			if (fary_on or fary_off)
 			{
-				if ((fary_on and m_cd.fary_sent) or (fary_off and !m_cd.fary_sent)) return;
-				m_cd.fary_sent = fary_on;
 				loco.PostMessage(vehicles[0], "FromCab", cmd, 0);
-				loco.PostMessage(vehicles[len-1], "FromCab", cmd, 0);
+				if (len > 1) loco.PostMessage(vehicles[len-1], "FromCab", cmd, 0);
 			}
-			else 
+			else
 			{
 				bool salon_on  = cmd == "salon_on",
 					 salon_off = cmd == "salon_off";
@@ -217,8 +240,13 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 	{
 		Locomotive curLoco;
 		if (m_isFrontmost) curLoco = loco;
-		else 			   curLoco = m_train.GetFrontmostLocomotive(); 
-
+		else
+		{
+			Train train = SyncTrain();
+			if (!train) return null;
+			curLoco = train.GetFrontmostLocomotive();
+		}
+		if (!curLoco) return null;
 		return cast<CyriCabinData>(curLoco.GetCabinData());
 	}
 
@@ -305,6 +333,61 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 		return position;
 	}
 	
+	float CalcBrakeLevelFromLever(float leverVal)
+	{
+		if (leverVal <= 2.6) return 0.0;  // позиции 1 и 2 — отпуск / поездное
+		if (leverVal < 3.8)  return 0.25; // позиции 3 и 4 — перекрыша
+		if (leverVal < 4.7)  return 0.45; // позиция 5 — служебное I
+		if (leverVal < 6.2)  return 0.75; // позиция 6 — служебное II
+		return 1.0;                       // позиция 7 — экстренное
+	}
+
+	float CalcLeverFromBrakeLevel(float level)
+	{
+		if (level <= 0.05) return 2.0;
+		if (level <= 0.30) return 3.2;
+		if (level <= 0.55) return 4.06;
+		if (level <= 0.85) return 5.4;
+		return 7.0;
+	}
+
+	void SetKvPos(int pos)
+	{
+		if (!m_cd) return;
+		if (pos > 3) pos = 3;
+		if (pos < -3) pos = -3;
+		m_cd.kvPos = pos;
+		m_cd.kb = (float)pos;
+		if (m_throttle and Math.Fabs(m_throttle.GetValue() - m_cd.kb) > 0.1)
+			m_throttle.SetValue(m_cd.kb);
+	}
+
+	void SetBrakeLevel(float level, bool updateLever)
+	{
+		if (!m_cd) return;
+		if (level < 0.0) level = 0.0;
+		if (level > 1.0) level = 1.0;
+		m_cd.brakeLevel = level;
+		if (updateLever)
+		{
+			m_cd.trainBrake = CalcLeverFromBrakeLevel(level);
+			CabinControl tbCtrl = GetNamedControl("trainbrake_lever");
+			if (tbCtrl and Math.Fabs(tbCtrl.GetValue() - m_cd.trainBrake) > 0.05)
+				tbCtrl.SetValue(m_cd.trainBrake);
+		}
+		SetEngineSetting("train-auto-brake", level * 4.0, "sync");
+		SetEngineSetting("dynamic-brake", level * 8.0, "sync");
+		SetEngineSetting("loco-auto-brake", level * 100.0, "sync");
+	}
+
+	void ResetBrakesOnZero()
+	{
+		if (!m_cd) return;
+		if (m_cd.brakeLevel <= 0.001 and loco.GetEngineSetting("loco-auto-brake") <= 0.5)
+			return;
+		SetBrakeLevel(0.0, true);
+	}
+
 	bool IsAlsWorks()
 	{
 		return (m_cd and m_cd.AKB_c and m_cd.als_c);
@@ -420,26 +503,33 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 	}
 
 	// m_lsd
-	thread void SetLsd(bool state)
-	{
-	//Print("SetLsd:state="+state+",m_lsd="+m_lsd);
-		if (m_lsd != state)
-		{
-			m_lsd = state;
-			if (state)
-			{
-				Sleep(3);
-				SetFXTextureReplacement("k_lsd1", m_textures, NUMBER_GREEN_ON);
-				SetFXTextureReplacement("k_lsd2", m_textures, NUMBER_GREEN_ON);
-			}
-			else
-			{
-				Sleep(0.7);
-				SetFXTextureReplacement("k_lsd1", m_textures, NUMBER_GREEN_OFF);
-				SetFXTextureReplacement("k_lsd2", m_textures, NUMBER_GREEN_OFF);
-			}
-		}
-	}
+    thread void SetLsd(bool state)
+    {
+        //Print("SetLsd:state=" + state + ",m_lsd=" + m_lsd);
+        if (m_lsd == state)
+        {
+            return;
+        }
+
+        m_lsd = state;
+        m_lsdSeq = m_lsdSeq + 1;
+        int seq = m_lsdSeq;
+
+        if (state)
+        {
+            Sleep(3);
+            if (seq != m_lsdSeq) return; // за время ожидания пришёл более новый запрос
+            SetFXTextureReplacement("k_lsd1", m_textures, NUMBER_GREEN_ON);
+            SetFXTextureReplacement("k_lsd2", m_textures, NUMBER_GREEN_ON);
+        }
+        else
+        {
+            Sleep(0.7);
+            if (seq != m_lsdSeq) return;
+            SetFXTextureReplacement("k_lsd1", m_textures, NUMBER_GREEN_OFF);
+            SetFXTextureReplacement("k_lsd2", m_textures, NUMBER_GREEN_OFF);
+        }
+    }
 	// *
 	// m_rk
 	void SetRk(bool state)
@@ -716,6 +806,11 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 
 	void Ars()
 	{
+		// АРС не работает без батареи, при выключенном тумблере АРС или при выключенном РЦ-1
+        if (!m_cd or !m_cd.AKB_c or !m_cd.ars_c or !m_cd.rc1)
+        {
+            return;
+        }
 		if (!m_arsStopping and (m_passedRed or GetCurrentSpeed() > m_speedLimit))
 		{
 	//Print("Ars:"+GetCurrentSpeed()+",m_speedLimit="+m_speedLimit);	
@@ -778,29 +873,39 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 		}
 	}
 	
-	void SetLampsOnThrottleDown()
-	{
-		SetLsn(true);
-		Sleep(0.1);
-		SetRp(true);
-		Sleep(0.5);
-		SetRp(false);
-		Sleep(0.3);
-		SetLsn(false);
-	}
-	
-	void SetLampsOnThrottleUp()
-	{
-		SetLsn(true);
-		Sleep(0.1);
-		SetRp(true);
-		Sleep(0.3);
-		SetRp(false);
-		Sleep(0.2);
-		SetLsn(false);
-	}
-	
 // threads
+    thread void SetLampsOnThrottleDown()
+    {
+        if (m_throttleLampsBusy) return;
+        m_throttleLampsBusy = true;
+
+        SetLsn(true);
+        Sleep(0.1);
+        SetRp(true);
+        Sleep(0.5);
+        SetRp(false);
+        Sleep(0.3);
+        SetLsn(false);
+
+        m_throttleLampsBusy = false;
+    }
+
+    thread void SetLampsOnThrottleUp()
+    {
+        if (m_throttleLampsBusy) return;
+        m_throttleLampsBusy = true;
+
+        SetLsn(true);
+        Sleep(0.1);
+        SetRp(true);
+        Sleep(0.3);
+        SetRp(false);
+        Sleep(0.2);
+        SetLsn(false);
+
+        m_throttleLampsBusy = false;
+    }
+
 	thread void NoisePlay()
 	{
 		float ve_ty;
@@ -839,44 +944,43 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 		PlayStykSound(SampleNum);
 	}
 	
-	thread void Styk()
-	{
-		float spd = 0.0;
-		float tcorr = 0.1;
-		int cls = 0;
-		while(1)
-		{
-			spd = Math.Fabs(loco.GetVelocity());
-			if (spd > 1)
-				tcorr = tcorr + spd;
-			Sleep(1);
+    thread void Styk()
+    {
+        float spd = 0.0;
+        float tcorr = 0.1;
+        int cls = 0;
 
-			if (Math.Rand(0,100) < 30)
-				cls = Math.Rand(0,3);
+        while (IsOwner())
+        {
+            Sleep(1);
+			if (!SyncTrain()) continue;
+            spd = Math.Fabs(loco.GetVelocity());
+            if (spd > 1) tcorr = tcorr + spd;
 
-			if (m_train.GetAutopilotMode() == 2)
-				return;
+            if (Math.Rand(0, 100) < 30) cls = Math.Rand(0, 3);
 
-			if (spd > 1)
-			{
-				if (cls == 0 and tcorr > 25)
-				{
-					tcorr = 0;
-					StykPlay();
-				}
-				if (cls == 1 and tcorr > 12.5)
-				{
-					tcorr = 0;
-					StykPlay();
-				}
-				if (cls == 2 and tcorr > 100)
-				{
-					tcorr = 0;
-					StykPlay();
-				}
-			}
-		}
-	}
+            if (m_train.GetAutopilotMode() == Train.CONTROL_AUTOPILOT) return;
+
+            if (spd > 1)
+            {
+                if (cls == 0 and tcorr > 25)
+                {
+                    tcorr = 0;
+                    StykPlay();
+                }
+                if (cls == 1 and tcorr > 12.5)
+                {
+                    tcorr = 0;
+                    StykPlay();
+                }
+                if (cls == 2 and tcorr > 100)
+                {
+                    tcorr = 0;
+                    StykPlay();
+                }
+            }
+        }
+    }
 
 	define int MaxCount = 6;
 	thread void ArsStopThread()
@@ -896,11 +1000,19 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 			{
 				PlaySound("ars.wav");
 				Sleep(0.7);
-				if (m_simpleMode) {
-					if (m_passedRed) {
-						if (GetCurrentSpeed() == 0) break;
+				if (m_simpleMode) 
+				{
+					if (m_passedRed)
+					{
+						if (GetCurrentSpeed() == 0)
+						{
+							break;
+						}
 					}
-					else if (GetCurrentSpeed() < m_speedLimit) break;
+					else if (GetCurrentSpeed() <= m_speedLimit)
+					{
+						break;
+					}
 				}
 			}
 		}
@@ -920,7 +1032,7 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 		float speed = 0, prev_speed = -1000, delta;
 		int throttleValue = 0, newValue = 0, count = 0;
 		CabinControl reverser = GetNamedControl("reverser_lever");
-		while (m_simpleMode)
+		while (m_simpleMode and IsOwner())
 		{
 			speed = loco.GetVelocity();
 			if (prev_speed > -1000)
@@ -930,6 +1042,7 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 					if (!m_cd.kb)
 					{
 						Sleep(1);
+						if (!m_simpleMode or !IsOwner()) break;
 						SetLampsByThrottlePos(0);
 						m_throttle.SetValue(0);
 						throttleValue = count = 0;
@@ -1004,36 +1117,53 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 		m_simpleModeThread = false;
 	}
 	
-	thread void CompressorThread()
-	{
-		bool compressor = m_cd.compressor;
-		int  i, minutes;
-		while (!m_simpleMode and m_cd.AKB_c and m_cd.mot_comp)
-		{
-			i = 0;
-			if (compressor) minutes = Math.Rand(1, 3);
-			else			minutes = Math.Rand(15, 31); 
-			while (i++ < minutes and !m_simpleMode and m_cd.AKB_c and m_cd.mot_comp and compressor == m_cd.compressor)
-			{
-				Sleep(60);
-			}
-			if (!m_simpleMode and m_cd.AKB_c and m_cd.mot_comp and compressor == m_cd.compressor)
-			{
-				if (compressor)
-				{
-					m_cd.compressor = false;
-					PostMessageToVehicles("MK_off");
-				}
-				else
-				{
-					m_cd.compressor = true;
-					PostMessageToVehicles("MK_on");
-				}
-			}
-			compressor = m_cd.compressor;
-		}
-	}
-	
+    thread void CompressorThread()
+    {
+        if (m_compressorThread or m_simpleMode or !m_cd or !m_cd.AKB_c or !m_cd.mot_comp)
+        {
+            return;
+        }
+
+        m_compressorThread = true;
+        bool compressor = m_cd.compressor;
+        int  i, minutes;
+
+        while (IsOwner() and !m_simpleMode and m_cd.AKB_c and m_cd.mot_comp)
+        {
+            i = 0;
+            if (compressor)
+            {
+                minutes = Math.Rand(1, 3);
+            }
+            else
+            {
+                minutes = Math.Rand(15, 31);
+            }
+
+            while (IsOwner() and i++ < minutes and !m_simpleMode and m_cd.AKB_c and m_cd.mot_comp and compressor == m_cd.compressor)
+            {
+                Sleep(60);
+            }
+
+            if (IsOwner() and !m_simpleMode and m_cd.AKB_c and m_cd.mot_comp and compressor == m_cd.compressor)
+            {
+                if (compressor)
+                {
+                    m_cd.compressor = false;
+                    PostMessageToVehicles("MK_off");
+                }
+                else
+                {
+                    m_cd.compressor = true;
+                    PostMessageToVehicles("MK_on");
+                }
+            }
+            compressor = m_cd.compressor;
+        }
+
+        m_compressorThread = false;
+    }
+
 	bool m_ReverserThread;
 	thread void ReverserThread() 
 	{
@@ -1041,24 +1171,29 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 		m_ReverserThread = true;
 		int revState = loco.GetEngineSetting("reverser"),
 			revStateNew;
-		while (loco == m_train.GetFrontmostLocomotive()) {
+		while (IsOwner() and SyncTrain() and loco == m_train.GetFrontmostLocomotive())
+		{
 			revStateNew = loco.GetEngineSetting("reverser");
-			if (revStateNew != revState) {				
+			if (revStateNew != revState) 
+			{
 				if (m_cd.AKB_c) PlaySound("revers_1.wav");
-				else			  		   PlaySound("tumbler02.wav");
+				else			PlaySound("tumbler02.wav");
 				revState = revStateNew;				
-				if (m_cd.AKB_c and revState != Train.TRACTION_NEUTRAL) {
+				if (m_cd.AKB_c and revState != Train.TRACTION_NEUTRAL) 
+				{
 					PlaySound("revers_1.wav");
 					Sleep(0.3);
 					SetLsd(!(m_cd.doors_left_opened or m_cd.doors_right_opened));
 				}
-				else {
+				else 
+				{
 					
 					Sleep(0.3);
 					SetLsd(false);
 				}
 				SetDoorsLamps();
 				SetLn(m_cd.AKB_c and revState == Train.TRACTION_FORWARD);
+				FaryChanged();
 			}
 			Sleep(0.5);
 		}
@@ -1067,7 +1202,7 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 	
 	thread void DetectAutopilotThread()
 	{
-		if (m_train.GetTrainVelocity() and m_train.GetAutopilotMode() != Train.CONTROL_MANUAL)
+		if (SyncTrain() and m_train.GetTrainVelocity() and m_train.GetAutopilotMode() != Train.CONTROL_MANUAL)
 		{
 			SetSimpleMode(true);
 			if (loco == m_train.GetFrontmostLocomotive()) 
@@ -1077,28 +1212,30 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 		}
 	}
 
-	thread void BrakeSounderThread()
-	{
-		float old_vz1st = 0.0;
-		float new_vz1st = 0.0;
-		while (!m_simpleMode)
-		{
-			new_vz1st = loco.GetEngineSetting("loco-auto-brake");
-			if(new_vz1st != old_vz1st)
-			{
-				if (new_vz1st  < old_vz1st)
-				{
-					PlaySound("vz_o.wav");
-				}
-				else if (new_vz1st  > old_vz1st)
-				{
-					PlaySound("vz_t.wav");
-				}
-				old_vz1st = new_vz1st;
-			}
-			Sleep(0.5);
-		}
-	}
+    thread void BrakeSounderThread()
+    {
+        if (m_brakeSounderThread)
+        {
+            return;
+        }
+        m_brakeSounderThread = true;
+
+        float old_vz1st = loco.GetEngineSetting("loco-auto-brake"); // без ложного звука при старте
+        float new_vz1st = old_vz1st;
+
+        while (!m_simpleMode and IsOwner())
+        {
+            new_vz1st = loco.GetEngineSetting("loco-auto-brake");
+            if (Math.Fabs(new_vz1st - old_vz1st) > 1.0)
+            {
+                if (new_vz1st < old_vz1st) 	PlaySound("vz_o.wav");
+                else						PlaySound("vz_t.wav");
+                old_vz1st = new_vz1st;
+            }
+            Sleep(0.5);
+        }
+        m_brakeSounderThread = false;
+    }
 
 	int CalcSpeedLimit(int alsCode, int alsCode_next, bool ps) //mute
 	{
@@ -1123,9 +1260,10 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 		bool isFrontmost;
 		Locomotive curLoco;
 		Signal signal;
-		while (m_cd.AKB_c and (m_cd.als or m_cd.als_c))
+		while (IsOwner() and m_cd.AKB_c and (m_cd.als or m_cd.als_c))
 		{
 			Sleep(0.5);
+			if (!SyncTrain()) continue;
 			curLoco = m_train.GetFrontmostLocomotive();
 			bool isFrontmost = (loco == curLoco);
 			//Print("Als_Thread::isFrontmost="+isFrontmost);
@@ -1175,6 +1313,11 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 							bSignal = true;
 							if (signal != m_nextSignal) 
 							{
+								if (m_nextSignal) 
+									autoblock = m_nextSignal.GetProperties().GetNamedTagAsInt("autoblock");
+								else
+									autoblock = props.GetNamedTagAsInt("autoblock");
+									
 								alsCode = alsCode_next;
 								m_nextSignal = signal;
 								m_passedRed = alsCode == ALS_AO;
@@ -1196,7 +1339,7 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 									int  midLength = curLoco.GetLength() / 2;
 									if (distance - midLength  < 1) alsCode = alsCode_next;
 								}
-								autoblock = props.GetNamedTagAsInt("autoblock");
+								//autoblock = props.GetNamedTagAsInt("autoblock");
 								//Print("Als_Thread::alsCode="+alsCode+",alsCode_next="+alsCode_next+",autoblock="+autoblock+",signal="+signal.GetName()+",distance="+GSTS.GetDistance());
 								if (!m_arsStopping and !nofr) 
 								{
@@ -1216,8 +1359,7 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 				}
 				SetAls(alsCode, alsCode_next, autoblock);
 			}
-			if (!nofr and m_train.GetAutopilotMode() == Train.CONTROL_MANUAL and (m_cd.m_simpleMode or m_cd.ars))
-				Ars();
+			if (!nofr and m_train.GetAutopilotMode() == Train.CONTROL_MANUAL)  Ars();
 		}
 		InitLampsAls(true);
 		m_ALSG = false;
@@ -1229,76 +1371,84 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 		if (!m_controlThread and m_workMode)
 		{
 			m_controlThread = true;
-    //float kv_pos1=-10, throttle1=-10, applied_force1=-10, a1=-10; 
-	//int cposc1=-10;
-			int  kv_pos, kv_pos_old = GetThrottlePosition();
+			int  kv_pos, kv_pos_old = m_cd.kvPos;
 			float a = 0.0;
           	bool vz1_locked = false;
           	bool add = false, cm = false;
           	float fval, tadd = 0.0;
 			int cpos = 0, cposc = 0;
+			float prevVelMs = 0.0;
+			bool hasPrevVel = false;
 			int logv;
-			while (m_workMode)
+			float lastHudThrottle = loco.GetEngineSetting("throttle");
+			float lastHudTrainBr  = loco.GetEngineSetting("train-auto-brake");
+			float lastHudDynBr    = loco.GetEngineSetting("dynamic-brake");
+			float lastHudLocoBr   = loco.GetEngineSetting("loco-auto-brake");
+
+			while (m_workMode and IsOwner())
 			{				
-//if (kv_pos1 != kv_pos or cposc1 != cposc or a1 != a or throttle1 != loco.GetEngineSetting("throttle") or applied_force1 !=loco.GetEngineParam("applied-force"))
-//{				
-//kv_pos1=kv_pos;
-//cposc1 = cposc;
-//a1 = a;
-//throttle1 = loco.GetEngineSetting("throttle");
-//applied_force1 =loco.GetEngineParam("applied-force");
-/*
-  Print("KB=" + kv_pos + 
-		"  pos=" + cposc + 
-		"  ttl=" + throttle1 + 
-		"  f=" + applied_force1 + 
-		"  a=" + a);
-*/		
-//}
-            	Sleep(0.05);				
-				cm = !cm;
-             
+            	Sleep(0.05);
+				Train train = SyncTrain();
+				if (!train) continue;
+
+				// 1. Считываем изменения ползунков HUD, если игрок их подвинул
+				float curHudThrottle = loco.GetEngineSetting("throttle");
+				if (Math.Fabs(curHudThrottle - lastHudThrottle) > 0.15 and Math.Fabs(curHudThrottle - m_throttleEngineValue) > 0.15)
+				{
+					// Ползунок скорости задаёт только положительные позиции (0..3)
+					int hudPos = 0;
+					if (curHudThrottle >= 5.5) hudPos = 3;
+					else if (curHudThrottle >= 2.5) hudPos = 2;
+					else if (curHudThrottle > 0.2) hudPos = 1;
+					SetKvPos(hudPos);
+					if (hudPos >= 0) ResetBrakesOnZero();
+				}
+
+				float curHudTrainBr = loco.GetEngineSetting("train-auto-brake");
+				float curHudDynBr   = loco.GetEngineSetting("dynamic-brake");
+				float curHudLocoBr  = loco.GetEngineSetting("loco-auto-brake");
+
+				if (Math.Fabs(curHudTrainBr - lastHudTrainBr) > 0.08 and Math.Fabs(curHudTrainBr - m_cd.brakeLevel * 4.0) > 0.08)
+					SetBrakeLevel(curHudTrainBr / 4.0, true);
+				else if (Math.Fabs(curHudDynBr - lastHudDynBr) > 0.15 and Math.Fabs(curHudDynBr - m_cd.brakeLevel * 8.0) > 0.15)
+					SetBrakeLevel(curHudDynBr / 8.0, true);
+				else if (!vz1_locked and Math.Fabs(curHudLocoBr - lastHudLocoBr) > 2.0 and Math.Fabs(curHudLocoBr - m_cd.brakeLevel * 100.0) > 2.0)
+					SetBrakeLevel(curHudLocoBr / 100.0, true);
+
+				cm = !cm;             
             	tadd = 0.0;
             	float vel = Math.Fabs(loco.GetVelocity() * 3.6);            	
 				
 				if (m_arsStopping) kv_pos = -3;
-				else			   kv_pos = GetThrottlePosition();
+				else			   kv_pos = m_cd.kvPos;
 				
 				if (kv_pos_old >= 0 and kv_pos < 0) SetLampsOnThrottleDown();
 				else if (kv_pos_old < 0 and kv_pos >= 0) SetLampsOnThrottleUp();
 				
-	//if (kv_pos_old != kv_pos) Print("kv_pos="+kv_pos);
-		
        			kv_pos_old = kv_pos;
-
-
-				//if ((ARSState == 1) or (ARSState == 2))
-				//	kv_pos = -3;
 			
 				if (vel > 0.1)
 				{
 					if (vz1_locked)
-						SetEngineSetting("loco-auto-brake",100, "12");
+						SetEngineSetting("loco-auto-brake", 100, "12");
 					if ((kv_pos < -1) and (cposc > 16) and (a > -0.4))
-						SetEngineSetting("loco-auto-brake",100, "13");
+						SetEngineSetting("loco-auto-brake", 100, "13");
 				}			
 			
+				float brakeLvl = m_cd.brakeLevel;
 				if (kv_pos == 0)
 				{
 					cpos = 1;
 					cposc = 1;
 					SetThrottleEngingSettings(0);
-					SetEngineSetting("dynamic-brake",0, "15");
-					SetEngineSetting("loco-auto-brake",0, "25");
-					m_train.SetTrainBrakes(0);
+					if (brakeLvl <= 0.05)
+						vz1_locked = false;
 					SetLampsByThrottlePos(0);
 				}
 				else if (kv_pos == 1)
 				{
-					if (cpos == 0)
-						cposc = 1;
-					if (cposc > 0)
-						cpos = cposc;
+					if (cpos == 0) 	cposc = 1;
+					if (cposc > 0)  cpos = cposc;
 					SetLampsByThrottlePos(1);
 				}
 				else if (kv_pos == 2 and cm)
@@ -1336,82 +1486,129 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 				}
 				if (kv_pos > 0)
 				{
-					SetEngineSetting("loco-auto-brake",0, "16");
-					SetEngineSetting("dynamic-brake",0, "17");
+					vz1_locked = false;
+					if (brakeLvl > 0.0)
+					{
+						ResetBrakesOnZero();
+						brakeLvl = 0.0;
+					}
 					float ttl = 0;
-					if (vel > 3.0)
-						vz1_locked = false;
-					if (cposc == 1)
-						ttl = 1;
-					if (cposc <= 32)
-						ttl = 1 + (cposc / 32.0)*3.0;
-					else if (cposc > 32)
-						ttl = 4 + ((cposc - 32) / 4.0);
-					if ((cpos - cposc  >  0) and (cpos - cposc  < 7) )
+					if (cposc <= 1)
+						ttl = 2.5;
+					else if (cposc <= 32)
+						ttl = 2.5 + (cposc / 32.0) * 3.5;
+					else
+						ttl = 6.0 + ((cposc - 32) / 4.0) * 2.0;
+
+					if ((cpos - cposc > 0) and (cpos - cposc < 7))
 						ttl = 8;					
 					fval = ttl + tadd;
-					if (fval < 8)
-					{
-						if (kv_pos == 2) 		fval = fval * 1.25;
-						else if (kv_pos == 3)	fval = fval * 1.5;
-					}
-					//if(!ars_disables_sch)
-					SetThrottleEngingSettings(fval); //, "19");
+					if (kv_pos == 2)
+						fval = fval * 1.3;
+					else if (kv_pos == 3)
+						fval = fval * 1.6;
+					if (fval > 8.0)
+						fval = 8.0;
+					SetThrottleEngingSettings(fval);
 				}
-
-          		a = (-0.06 - cposc*0.17/18.0) * (vel - (37 - cposc*35/18.0));
+          		a = (-0.06 - cposc*0.17/18.0) * (vel - (35 - cposc*35/18.0));
           		if (a > 0) a = 0;
 				if (kv_pos == -1)
 				{
-					Sleep(1);
-					SetEngineSetting("dynamic-brake",0, "20");
-					//SetThrottleEngingSettings(-1); //, "21");
-					if (!vz1_locked)
+					SetLampsByThrottlePos(-1);
+					SetEngineSetting("dynamic-brake", 1, "20");
+					if (!vz1_locked and brakeLvl == 0.0)
 						SetEngineSetting("loco-auto-brake", 0, "22");
-					if (cposc == 1 and a < -0.4) a = -0.4;
+					a = -0.35;
 					add = false;
 				}					
 				else if (kv_pos == -2)
 				{
-					if (cm)
-					{
-						SetEngineSetting("dynamic-brake",4, "23");
-						//SetEngineSetting("loco-auto-brake",65, "25");
-						SetLampsByThrottlePos(-2);
-						if ((a > -1.07) and (!add) and (cposc < 18)) cposc++;
-						if (cposc == 1 and a < -1.07)	a = -1.07;
-						add = true;
-					}
+					SetLampsByThrottlePos(-2);
+					SetEngineSetting("dynamic-brake", 2, "23");
+					if (cm and cposc < 18)	cposc++;
+					a = -0.75;
+					add = true;
 				}
 				else if (kv_pos == -3)
 				{
-					if (cm)
+					SetEngineSetting("dynamic-brake", 3, "23");
+					cpos = 18;
+					if (cposc < 18) ++cposc;
+					SetLampsByThrottlePos(-3);
+					a = -1.15;
+					if (vel < 5.0)
+						SetEngineSetting("loco-auto-brake", 100, "25");
+				}
+
+				bool applyBrake = (brakeLvl > 0.05);
+				if (kv_pos < 0 and applyBrake)
+				{
+					float pneumaticDecel = -1.3 * brakeLvl;
+					if (pneumaticDecel < a)
+						a = pneumaticDecel;
+				}
+				else if (kv_pos == 0 and applyBrake)
+				{
+					a = -1.3 * brakeLvl;
+				}
+
+				float curVelMs = loco.GetVelocity();
+				if (kv_pos == 0 and !applyBrake and vel > 1.5 and !vz1_locked)
+				{
+					if (hasPrevVel)
 					{
-						SetEngineSetting("dynamic-brake",3, "23");
-						cpos = 18;
-						SetLampsByThrottlePos(-3);
-						if (a > -1.07 and cposc < 18) ++cposc;
-						if (cposc >17 and a > -0.8)
-							SetEngineSetting("loco-auto-brake",100, "25");
+						float dv = curVelMs - prevVelMs;
+						if (Math.Fabs(dv) < 0.5)
+						{
+							train.AddVelocity(-dv * 0.72);
+							curVelMs = loco.GetVelocity();
+						}
+					}
+					prevVelMs = curVelMs;
+					hasPrevVel = true;
+				}
+				else
+				{
+					hasPrevVel = false;
+				}
+
+				if (kv_pos < 0 or (kv_pos == 0 and applyBrake))
+				{
+					if ((vel < 1.5) and (kv_pos <= -2 or brakeLvl >= 0.45))
+						vz1_locked = true;
+					if (a < -1.4)	a = -1.4;
+					else if (a > 0)	a = 0;		 
+					if (kv_pos < 0)
+						SetThrottleEngingSettings(-5);
+					logv = 1;
+					if (curVelMs < 0) logv = -1;
+					if (!loco.GetDirectionRelativeToTrain()) logv =- logv;
+					
+					float stepDv = Math.Fabs(a * 0.05);
+					if (Math.Fabs(curVelMs) <= stepDv or vel < 0.3)
+					{
+						train.AddVelocity(-curVelMs);
+						if (kv_pos <= -2 or brakeLvl >= 0.45)
+							vz1_locked = true;
+					}
+					else
+					{
+						train.AddVelocity(logv * a * 0.05);
 					}
 				}
-				if (kv_pos < 0)
-				{
-					if ((vel < 1) and (kv_pos < -1) and (cposc > 17))
-						vz1_locked = true;
-					if (a < -1.2)	a = -1.2;
-					else if (a > 0)	a = 0;		 
-					//SetThrottleEngingSettings(-a);// , "26");
-					SetThrottleEngingSettings(-5);// , "26");
-					logv = 1;
-					if (loco.GetVelocity() < 0) logv = -1;
-					if (!loco.GetDirectionRelativeToTrain()) logv =- logv;
-					m_train.AddVelocity(logv*a*0.05);
-				}
-          	}
-			SetEngineSetting("dynamic-brake",0, "27");
-			SetThrottleEngingSettings(0); //, "28");
-       	}
+
+				lastHudThrottle = loco.GetEngineSetting("throttle");
+				lastHudTrainBr  = loco.GetEngineSetting("train-auto-brake");
+				lastHudDynBr    = loco.GetEngineSetting("dynamic-brake");
+				lastHudLocoBr   = loco.GetEngineSetting("loco-auto-brake");
+          	}			
+            if (IsOwner())
+            {
+                SetEngineSetting("dynamic-brake", 0, "27");
+                SetThrottleEngingSettings(0);
+            }       	
+		}
 		m_controlThread = false;
 	}
 		
@@ -1421,7 +1618,7 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 		int nextSpeed = 0;
 		int speedCounter = 0;
 		int lsdCounter = 0;				
-		while (m_cd.AKB_c)
+		while (IsOwner() and m_cd.AKB_c)
 		{
 		// update speedometer
 			currentSpeed = GetCurrentSpeed();
@@ -1435,7 +1632,8 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 			if (++lsdCounter > 5)
 			{
 				lsdCounter = 0;
-				SetLkt(loco.GetBrakeCylinderPressure() > 0.001200);	
+				bool elecBrake = (GetThrottlePosition() < 0 or m_arsStopping);
+				SetLkt(elecBrake or loco.GetBrakeCylinderPressure() > 0.001200);	
 			}			
 			Sleep(0.1);
 		}
@@ -1486,6 +1684,7 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 	{
 		inherited();
 		if (!IsActive()) return;
+		SyncTrain();
 		SetTextureSelfIllumination("k_body01",-0.1,-0.1,-0.15);
 		SetTextureSelfIllumination("k_windows01-k_windows01a",-0.1,-0.1,-0.15);	
 		SetArsTextures();
@@ -1510,18 +1709,23 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 	
 	void VusChanged()
 	{
-		if (m_cd.AKB_c)
+		if (m_cd.AKB_c and SyncTrain())
 			m_train.SetHighBeams(m_cd.vus);
 	}
 	
 	void FaryChanged()
 	{
-		if (!IsLastVehicle())
+		int rev = loco.GetEngineSetting("reverser");
+		if (m_cd.AKB_c and m_cd.fary)
 		{
-			if (m_cd.AKB_c and m_cd.fary)
-				PostMessageToVehicles("fary_on");
+			if (rev == Train.TRACTION_REVERSE)
+				PostMessageToVehicles("fary_rev");
 			else
-				PostMessageToVehicles("fary_off");
+				PostMessageToVehicles("fary_on");
+		}
+		else
+		{
+			PostMessageToVehicles("fary_off");
 		}
 	}
 	
@@ -1580,7 +1784,7 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 		if (m_arsStopping and GetThrottlePosition() <= 0)
 		{
 			int speed = GetCurrentSpeed();
-			if (speed < m_speedLimit)
+			if (speed <= m_speedLimit)
 				m_arsStopping = false;
 			return;
 		}
@@ -1679,6 +1883,7 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 			else m_cd.mot_comp_c = false;
 		}
 		SetWorkMode();
+		CompressorThread();
 		if (m_cd.mot_comp_c) RealisticModeThread();
 		if (m_cd.AKB_c and m_cd.mot_comp_c and m_cd.compressor)		
 		{
@@ -1722,22 +1927,24 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 			CabinLightChanged();
 			BpsnChanged();
 			MotCompChanged();
+			VusChanged();
 		}		
-		if (electro != m_cd.AKB_c or restore)
-		{
-			if (m_cd.AKB_c)
-			{
-				PostMessageToVehicles("electro_on");
-				InitSpeedControls();
-				SpeedThread();								
-				RealisticModeThread();
-			}
-			else			
-			{
-				InitLamps();
-				PostMessageToVehicles("electro_off");
-			}
-		}
+        if (electro != m_cd.AKB_c or restore)
+        {
+            if (m_cd.AKB_c)
+            {
+                PostMessageToVehicles("electro_on");
+                InitSpeedControls();
+                SpeedThread();
+                RealisticModeThread();
+                CompressorThread();
+            }
+            else
+            {
+                InitLamps();
+                PostMessageToVehicles("electro_off");
+            }
+        }
 		if (m_cd.AKB_c)
 			ReverserThread();
 	}
@@ -1795,6 +2002,7 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 		}
 		GetNamedControl("reverser_lever").SetValue(Train.TRACTION_FORWARD);
 		loco.SetEngineSetting("reverser", Train.TRACTION_FORWARD);
+		FaryChanged();
 	}
 		
 	void  SetPowerOff(bool all)
@@ -1853,11 +2061,12 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 		}
 		GetNamedControl("reverser_lever").SetValue(Train.TRACTION_NEUTRAL);
 		loco.SetEngineSetting("reverser", Train.TRACTION_NEUTRAL);
+		FaryChanged();
 	}
 		
 	void  SetTrainPowerState(bool powerOn)
 	{
-		if (m_train.GetTrainVelocity()) return;
+		if (!SyncTrain() or m_train.GetTrainVelocity()) return;
 		if (powerOn) SetPowerOn();
 		else		 SetPowerOff(true);
 	}
@@ -1865,7 +2074,7 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 	void PushDoorsStateToOpposite()
 	{
 		CyriCabinData ccd = GetOppositeCabinData();
-		if (ccd)
+		if (ccd and ccd != m_cd)
 		{
 			ccd.doors_left_opened  = m_cd.doors_right_opened;
 			ccd.doors_right_opened = m_cd.doors_left_opened;
@@ -1876,10 +2085,11 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 	{
 		Print("DoorsControl:open="+open+",left="+left);
 		if (open)
-		{		
+		{	
 			if (left and !m_cd.doors_left_opened)
 			{
 				TrainDoorsOperate(/*open=*/true, /*right=*/false);
+				m_cd.selfDoorMsgCount++;
 				PostBroadcastTrainMessage("OpenDoorsLeft");
 				m_cd.doors_left_opened = true;
 				SetLsd(false);
@@ -1887,6 +2097,7 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 			if (!left and !m_cd.doors_right_opened)
 			{
 				TrainDoorsOperate(/*open=*/true, /*right=*/true);
+				m_cd.selfDoorMsgCount++;
 				PostBroadcastTrainMessage("OpenDoorsRight");
 				m_cd.doors_right_opened = true;
 				SetLsd(false);
@@ -1897,6 +2108,7 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 			if (m_cd.doors_left_opened or m_cd.doors_right_opened)
 			{
 				TrainDoorsOperate(/*open=*/false, /*right=*/false);
+				m_cd.selfDoorMsgCount++;
 				PostBroadcastTrainMessage("CloseDoors");
 				m_cd.doors_left_opened = m_cd.doors_right_opened = false;
 				SetLsd(true);
@@ -1921,7 +2133,7 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 	void SyncDoorsState()
 	{
 		CyriCabinData ccd = GetOppositeCabinData();
-		if (ccd)
+		if (ccd and ccd != m_cd)
 		{
 			m_cd.doors_left_opened  = ccd.doors_right_opened;
 			m_cd.doors_right_opened = ccd.doors_left_opened;
@@ -1931,7 +2143,7 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 	void SetThrottle(int n)
 	{		
 		loco.SetEngineSetting("throttle", m_throttleEngineValue);
-		bool  changed = false;
+		bool changed = false;
 		float value = m_throttle.GetValue();
 		if (n > 0)
 		{
@@ -1960,6 +2172,11 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 		{		
 			m_throttle.SetValue(value);
 			PlaySound("kontroler.wav");
+			int oldPos = m_cd.kvPos;
+			int newPos = GetThrottlePosition();
+			SetKvPos(newPos);
+			if (newPos == 0 and oldPos != 0)
+				ResetBrakesOnZero();
 		}
 	}
 	
@@ -1984,25 +2201,37 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 	
 	public void UserSetControl(CabinControl p_control, float p_value)
 	{ 
-		if (m_simpleMode) SetSimpleMode(false);		
+		if (m_simpleMode) SetSimpleMode(false);	
+		if (!SyncTrain()) return;
 		string name = p_control.GetName();
 		
-	//Print("UserSetControl:"+name+":"+p_value);
+	Print("UserSetControl:"+name+":"+p_value+",trainBrake="+m_cd.trainBrake);
 	
 		if (name == "kontroler") //контроллер
 		{
 			PlaySound("kontroler.wav");
 			m_cd.kb = p_value;
+			int oldPos = m_cd.kvPos;
+			int newPos = GetThrottlePosition();
+			m_cd.kvPos = newPos;
+			if (newPos == 0 and oldPos != 0)
+				ResetBrakesOnZero();
 		}
 		else if (name == "reverser_lever") //реверсер
 		{
 			PlaySound("revers_1.wav");
 			SetEngineSetting("reverser", p_value, "0");
+			FaryChanged();
 		}
 		else if (name == "trainbrake_lever") //тормоз
 		{
-			PlaySound("kran013.wav");
-			SetEngineSetting("train-auto-brake", p_value, "0");
+			if (Math.Fabs(m_cd.trainBrake - p_value) > 0.05)
+			{
+				PlaySound("kran013.wav");
+				m_cd.trainBrake = p_value;
+			}
+			float lvl = CalcBrakeLevelFromLever(p_value);
+			SetBrakeLevel(lvl, false);
 		}
 		else if (name == "ts-ars") //тумблер "АРС"
 		{
@@ -2132,6 +2361,11 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 			m_cd.salon = (p_value > 0.5);
 			SalonChanged();
 		}
+		else if (name == "tb-radio") //тумблер "Автоинформатор/радио" 
+		{
+			PlaySound("tumbler02.wav");
+			m_cd.radio = (p_value > 0.5);
+		}		
 		// ...........
 		else inherited(p_control, p_value);
 	}
@@ -2319,6 +2553,13 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 		DoorsControl(/*open=*/false, /*left=*/false);
 	}
 
+	void OnInformator()
+	{
+		Print("OnInformator:m_cd.AKB="+m_cd.AKB+",m_cd.radio="+m_cd.radio);
+		if (!m_cd.AKB_c or m_cd.radio) return;
+		PostBroadcastTrainMessage("Informator");
+	}
+
 	void DoorsControlByPressKey(bool right)
 	{
 		//Print("DoorsControlByPressKey:right="+right+",cd.doorright_open="+m_cd.doors_right_opened+",cd.doorleft_open="+m_cd.doors_left_opened);
@@ -2332,24 +2573,25 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 	{		
 		if (m_simpleMode) SetSimpleMode(false);
 		
-	//Print("UserPressKey:"+s);
+	Print("UserPressKey:"+s);
 		// m_throttle		
-		if (s == "train_cabin_throttle_up")			SetThrottle(1); //W
-		else if (s == "train_cabin_throttle_0")		SetThrottle(0); //S
-		else if (s == "train_cabin_throttle_down") 	SetThrottle(-1);//X
-		else if (s == "train_cabin_engine_on")		SetTrainPowerState(true);  //Alt+'['
-		else if (s == "train_cabin_engine_off")		SetTrainPowerState(false); //Alt+']'
+		if (s == "train_cabin_throttle_up")			 SetThrottle(1); //W
+		else if (s == "train_cabin_throttle_0")		 SetThrottle(0); //S
+		else if (s == "train_cabin_throttle_down") 	 SetThrottle(-1);//X
+		else if (s == "train_cabin_engine_on")		 SetTrainPowerState(true);  //Alt+'['
+		else if (s == "train_cabin_engine_off")		 SetTrainPowerState(false); //Alt+']'
 		//else if (s == "train_cabin_wipers_on");  //Alt+,
 		//else if (s == "train_cabin_wipers_off"); //Alt+.
-		else if (s == "train_cabin_aws_reset")		KvtPressed();  //Alt+space
-		else if (s == "train_cabin_hardware_0")		DoorsControlByPressKey(false); //Alt+';'
-		else if (s == "train_cabin_hardware_1")		DoorsControlByPressKey(true);  //Alt+'''
-		else inherited(s);		
+		else if (s == "train_cabin_aws_reset")		 KvtPressed();  //Alt+space
+		else if (s == "train_cabin_hardware_0")		 DoorsControlByPressKey(false); //Alt+';'
+		else if (s == "train_cabin_hardware_1")		 DoorsControlByPressKey(true);  //Alt+'''
+		else if (s == "train_cabin_panel_lamp_test") OnInformator(); //Alt+'\'
+		else inherited(s);
 	}
 	
-	void  SetHeadlightData()
+	void SetHeadlightData()
 	{
-		if (!m_simpleMode) return;
+		if (!m_simpleMode or !SyncTrain()) return;
 		int revState = loco.GetEngineSetting("reverser");
 		bool headlight = m_train.GetHeadlightState();
 		if (headlight)
@@ -2416,29 +2658,55 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 		if (m_cd.compressor) 	GetNamedControl("bb-rezkomp").SetValue(1);
 		if (m_cd.rc1) 			GetNamedControl("rc-1").SetValue(1);
 		if (m_cd.salon)			GetNamedControl("ts-salon").SetValue(1);
+		if (m_cd.vus)			GetNamedControl("ts-vus").SetValue(1);
+		if (m_cd.radio)			GetNamedControl("tb-radio").SetValue(1);
+
+		VusChanged();
 		m_throttle.SetValue(m_cd.kb);
+		m_cd.kvPos = GetThrottlePosition();
+		CabinControl trainBrakeCtrl = GetNamedControl("trainbrake_lever");
+		if (trainBrakeCtrl) trainBrakeCtrl.SetValue(m_cd.trainBrake);
+		SetBrakeLevel(m_cd.brakeLevel, false);
 	}
 
-	void SetTrainEventHandlers() 
+	void SetTrainEventHandlers(Train train) 
 	{
-		Sniff(m_train,"Train","NotifyHeadlights",true);
-		Sniff(m_train,"Train","NotifyBell",true);
-		Sniff(m_train,"Train","NotifyPantographs",true);
-		Sniff(m_train,"Train","StartedMoving",true);	
-		Sniff(m_train,"Train","StartEngine",true);
-		Sniff(m_train, "HorLift", null, true);
-		//Sniff(m_train,"Train","",true);
-		AddHandler(me, "Train", null, "OnMessageFromTrain");	
-		AddHandler(me, "HorLift", null, "OnMessageFromTrain");	
+		if (m_train and m_train.isclass(Train) and m_train != train)
+		{
+			Sniff(m_train, "Train", "", false);
+			Sniff(m_train, "HorLift", "", false);
+		}
+		if (!train) return;
+
+		Sniff(train, "Train", "NotifyHeadlights", true);
+		Sniff(train, "Train", "NotifyBell", true);
+		Sniff(train, "Train", "NotifyPantographs", true);
+		Sniff(train, "Train", "StartedMoving", true);
+		Sniff(train, "Train", "StartEngine", true);
+		Sniff(train, "HorLift", null, true);
+	}
+
+	Train SyncTrain()
+	{
+		if (!loco) return null;
+		Train train = loco.GetMyTrain();
+		if (train and train != m_train)
+		{
+			SetTrainEventHandlers(train);
+			m_train = train;
+			m_alsThread_LocoChanged = true;
+		}
+		return train;
 	}
 	
     public void Attach(GameObject obj)
     {
 		inherited(obj);
 		if (!IsActive()) return;
-		m_train = loco.GetMyTrain();
+		Train train = SyncTrain();
+		if (!train) return;
 		m_cyriLoco = cast<CyriScriptSecondary>(loco);
-		m_isFrontmost = (loco == m_train.GetFrontmostLocomotive());
+		m_isFrontmost = (loco == train.GetFrontmostLocomotive());
 		Print("Attach:m_isFrontmost"+m_isFrontmost);
 		m_alsThread_LocoChanged = true;
 	//Speed
@@ -2460,15 +2728,17 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 			loco.SetCabinData(m_cd);
 			CabinLightChanged();
 			PultLightChanged();
-		}		
+		}
+		m_generation = ++m_cd.generation;
 		InitLampsAls(true);
 		SyncState();
 		SyncDoorsState();
 		ApplyCD();
 		SetSimpleMode(m_cyriLoco.IsSimpleMode());
-		if (m_train.GetTrainVelocity()) DetectAutopilotThread();
+		BrakeSounderThread();
+		if (train.GetTrainVelocity()) DetectAutopilotThread();
+
 		m_throttleEngineValue = loco.GetEngineSetting("throttle");
-		SetTrainEventHandlers();
 		ReverserThread();
 		Styk();
 		PostBroadcastTrainMessage("Attached");
@@ -2476,6 +2746,7 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 	
 	void StartEngine() 
 	{
+		if (!SyncTrain()) return;
 		Print("StartEngine:m_simpleMode="+m_simpleMode);
 		if (m_simpleMode) 
 		{
@@ -2490,7 +2761,7 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 
 	void OnHeadlights()
 	{
-		if (!loco) return;	
+		if (!loco or !SyncTrain()) return;
 //Print("OnHeadlights:"+m_train.GetHeadlightState());
 		SetHeadlightData();
 		if (m_train.GetHeadlightState())
@@ -2520,7 +2791,14 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 
 	void OnCabMessage(Message msg)
 	{
-		if (m_train != cast<Train>(msg.src)) return;
+		if (!SyncTrain() or m_train != cast<Train>(msg.src)) return;
+
+		bool isDoorMsg = (msg.minor == "CloseDoors" or msg.minor == "OpenDoorsLeft" or msg.minor == "OpenDoorsRight");
+		if (isDoorMsg and m_cd and m_cd.selfDoorMsgCount > 0)
+		{
+			m_cd.selfDoorMsgCount--;
+			return;
+		}
 
 		if (msg.minor == "CloseDoors") 			SyncCloseDoorsByCommand();
 		else if (msg.minor == "OpenDoorsLeft")	SyncOpenDoorsByCommand(/*right=*/false);
@@ -2560,5 +2838,7 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 		m_textures = GetAsset().FindAsset("textures");	
 		AddHandler(me, "DriverModule", "DCC-Panel-Created", "OnDriverModule");
 		AddHandler(me, "Cab", null, "OnCabMessage");
+		AddHandler(me, "Train", null, "OnMessageFromTrain");
+		AddHandler(me, "HorLift", null, "OnMessageFromTrain");
 	}	
 };
