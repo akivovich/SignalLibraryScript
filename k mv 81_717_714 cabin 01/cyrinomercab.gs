@@ -1970,6 +1970,12 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 			GetNamedControl("ts-fary").SetValue(1);
 			FaryChanged();		
 		}
+		if (!m_cd.vus)
+		{
+			m_cd.vus = true;
+			GetNamedControl("ts-vus").SetValue(1);
+			VusChanged();
+		}		
 		if (!m_cd.pultlight)
 		{
 			m_cd.pultlight = true;
@@ -2028,6 +2034,12 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 				GetNamedControl("ts-fary").SetValue(0);
 				FaryChanged();		
 			}
+			if (m_cd.vus)
+			{
+				m_cd.vus = false;
+				GetNamedControl("ts-vus").SetValue(0);
+				VusChanged();
+			}			
 			if (m_cd.pultlight)
 			{
 				m_cd.pultlight = false;
@@ -2571,9 +2583,8 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 
 	void UserPressKey(string s)
 	{		
-		if (m_simpleMode) SetSimpleMode(false);
-		
-	Print("UserPressKey:"+s);
+		Print("UserPressKey:"+s);
+		if (m_simpleMode) return;		
 		// m_throttle		
 		if (s == "train_cabin_throttle_up")			 SetThrottle(1); //W
 		else if (s == "train_cabin_throttle_0")		 SetThrottle(0); //S
@@ -2699,24 +2710,8 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 		return train;
 	}
 	
-    public void Attach(GameObject obj)
-    {
-		inherited(obj);
-		if (!IsActive()) return;
-		Train train = SyncTrain();
-		if (!train) return;
-		m_cyriLoco = cast<CyriScriptSecondary>(loco);
-		m_isFrontmost = (loco == train.GetFrontmostLocomotive());
-		Print("Attach:m_isFrontmost"+m_isFrontmost);
-		m_alsThread_LocoChanged = true;
-	//Speed
-		UpdateSpeedIndicators(true);
-	// Lamps
-		InitLamps();
-	// Cabin Sway
-		loco.SetRollBasedOnTrack(0.07);
-		loco.SetCabinSwayAmount(40.0);
-	// cabin Data
+	void InitCabinData()
+	{
 		CabinData cd = loco.GetCabinData();
 		if (cd and cd.isclass(CyriCabinData))
 		{
@@ -2730,11 +2725,33 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 			PultLightChanged();
 		}
 		m_generation = ++m_cd.generation;
-		InitLampsAls(true);
-		SyncState();
-		SyncDoorsState();
-		ApplyCD();
+	}
+
+    public void Attach(GameObject obj)
+    {
+		inherited(obj);
+		if (!IsActive()) return;
+		Train train = SyncTrain();
+		if (!train) return;
+		m_cyriLoco = cast<CyriScriptSecondary>(loco);
+		m_isFrontmost = (loco == train.GetFrontmostLocomotive());
+		Print("Attach:m_isFrontmost"+m_isFrontmost);
+		m_alsThread_LocoChanged = true;
+	//Driver Mode
 		SetSimpleMode(m_cyriLoco.IsSimpleMode());
+	//Speed
+		UpdateSpeedIndicators(true);
+	// Lamps
+		InitLamps();
+	// Cabin Sway
+		loco.SetRollBasedOnTrack(0.07);
+		loco.SetCabinSwayAmount(40.0);
+	// Other
+		InitCabinData();
+		InitLampsAls(true);
+		SyncState();		
+		SyncDoorsState();
+		ApplyCD();		
 		BrakeSounderThread();
 		if (train.GetTrainVelocity()) DetectAutopilotThread();
 
@@ -2823,22 +2840,24 @@ class CyriNomerCab isclass DefaultLocomotiveCabin
 	{
 		SetSimpleMode(msg.minor == "DCC");
 	}
-	
+
+/*	
 	void OnDriverModule(Message msg)
 	{
+		
 		SetSimpleMode(true);
-		AddHandler(me, "DriveMode", null, "OnDriverMode");
 	}
-	
+*/	
 	// constructor
 	public void Init(void) 
 	{
 		inherited();	
 		m_throttle = GetNamedControl("kontroler");
 		m_textures = GetAsset().FindAsset("textures");	
-		AddHandler(me, "DriverModule", "DCC-Panel-Created", "OnDriverModule");
+//		AddHandler(me, "DriverModule", "DCC-Panel-Created", "OnDriverModule");
 		AddHandler(me, "Cab", null, "OnCabMessage");
 		AddHandler(me, "Train", null, "OnMessageFromTrain");
 		AddHandler(me, "HorLift", null, "OnMessageFromTrain");
+		AddHandler(me, "DriveMode", null, "OnDriverMode");
 	}	
 };

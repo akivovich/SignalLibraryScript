@@ -1,0 +1,1815 @@
+﻿
+kuid                                    <kuid:522190:8171703>
+username                                "k MV 81-717/714-GR C"
+category-class                          "AC"
+disable-extra-track-sounds              1
+engine                                  1
+enginespec                              <kuid:522190:81020>
+enginesound                             <kuid:477489:1146>
+interior                                <kuid:486576:81080>
+hornsound                               <kuid:522190:81040>
+mass                                    32000
+kind                                    "traincar"
+category-region                         "RU"
+category-era                            "2000s"
+trainz-build                            2.9
+script                                  "cyriscript"
+class                                   "CyriScript"
+author                                  "CyrilMax & KiriZAR"
+organisation                            "CyriTRAINZ"
+contact-website                         "http://cyritrainz.ru/"
+license                                 "Запрещена выкладка на любые сайты и файлообменники."
+description                             "Метровагон 81-717 грузовой (головной)"
+light_color                             0,0,0
+max-coupler-gap                         0.01
+max-tractive-effort                     100000
+
+script-include-table
+{
+  cyriscript                            <kuid2:486576:111:1>
+}
+
+soundscript
+{
+  bpsn_sound
+  {
+    repeat-delay                        0,0
+    distance                            2,10
+    trigger                             "bpsn_sound"
+    volume                              1
+    nostartdelay                        1
+    
+    sound
+    {
+      0                                 "sound\bpsn_2.wav"
+    }
+  }
+  
+  compressor
+  {
+    repeat-delay                        0,0
+    distance                            2,10
+    trigger                             "compressor"
+    volume                              1
+    nostartdelay                        1
+    
+    sound
+    {
+      0                                 "sound\compressor_loop.wav"
+    }
+  }
+  
+  slow_moving
+  {
+    repeat-delay                        0,0
+    distance                            2,10
+    trigger                             "slow_moving"
+    volume                              1
+    nostartdelay                        1
+    
+    sound
+    {
+      0                                 "sound\717_1.wav"
+      1                                 "sound\717_2.wav"
+      2                                 "sound\717_3.wav"
+      3                                 "sound\717_4.wav"
+    }
+  }
+  
+  door_close
+  {
+    repeat-delay                        1,1
+    distance                            5,20
+    nostartdelay                        1
+    trigger                             "door_close"
+    
+    sound
+    {
+      0                                 "sound\door-close.wav"
+    }
+  }
+  
+  open
+  {
+    repeat-delay                        1,1
+    distance                            5,20
+    nostartdelay                        1
+    trigger                             "open"
+    
+    sound
+    {
+      0                                 "sound\door-open.wav"
+    }
+  }
+  
+  doorc
+  {
+    repeat-delay                        1,1
+    distance                            5,20
+    nostartdelay                        1
+    trigger                             "doorC"
+    
+    sound
+    {
+      0                                 "sound\doorC.wav"
+    }
+  }
+}
+
+extensions
+{
+  heading                               "1"
+  headlight                             "1"
+  brakelight                            "1"
+  cleaned                               "0"
+  declination                           "0.25"
+  
+  onemeshes
+  {
+    0                                   "Нет маски"
+    m-717-1                             "Маска-1 2-2с"
+    m-717-1m                            "Маска-1 2-2с М"
+    m-717-2                             "Маска-2 2-2-2с"
+    m-717-2m                            "Маска-2 2-2-2с М"
+    m-717-3                             "Маска-3 2-2"
+    m-717-3m                            "Маска-3 2-2 М"
+    m-717-4                             "Маска-4 2-2-2"
+    m-717-4m                            "Маска-4 2-2-2 М"
+    m-717-5                             "Маска-5 1-4-1"
+    m-717-5m                            "Маска-5 1-4-1 М"
+  }
+  
+  twomeshes
+  {
+    0                                   "Нет гофр"
+    gofmo2                              "ММЗ, 2 гофры, прерывистые п."
+    gofmc2                              "ММЗ, 2 гофры, цельные п."
+    gofmo3                              "ММЗ, 3 гофры, прерывистые п."
+    gofmc3                              "ММЗ, 3 гофры, цельные п."
+    goflo3                              "ЛВЗ, 3 гофры, прерывистые п."
+    goflc3                              "ЛВЗ, 3 гофры, цельные п."
+  }
+  
+  threemeshes
+  {
+    0                                   "Без номера маршрута"
+    num                                 "Номер маршрута"
+  }
+  
+  fourmeshes
+  {
+    0                                   "Без таблички"
+    tab01                               "Табличка 1 Грузовой"
+    tab02                               "Табличка 2 Дефектоскоп"
+    tab03                               "Табличка 3 Путеизмеритель"
+    tab04                               "Табличка 4 DEST"
+  }
+  
+  fivemeshes
+  {
+    0                                   "Нет оборудования"
+    tech-oborud                         "Оборудование"
+  }
+  
+  registration
+  {
+    0                                   "reg-0,an"
+    1                                   "reg-1,an"
+  }
+  
+  exbody-textures
+  {
+    exbody2                             "default,left-door,right-door,cabl,cabf,vagb,rightwiper-0,gofMo2,gofMc2,gofMo3,gofMc3,gofLo3,gofLc3,tab01,tab02,tab03,tab04,bs,sl1-l1,m-717-1,m-717-1m,m-717-2,m-717-2m,m-717-3,m-717-3m,m-717-4,m-717-4m,m-717-5,m-717-5m,equipment-0,kranf,kranb"
+    cab                                 "default,cabl,cabf,num,tab01,tab02,tab03,tab04,bs,sl1-l1,m-717-1,m-717-1m,m-717-2,m-717-2m,m-717-3,m-717-3m,m-717-4,m-717-4m,m-717-5,m-717-5m"
+    interior-m                          "sid01,por01,tech-oborud"
+    interior                            "default,left-door,right-door,cabf,vagb,bs,sl1-l1,m-717-1,m-717-1m,m-717-2,m-717-2m,m-717-3,m-717-3m,m-717-4,m-717-4m,m-717-5,m-717-5m"
+    windows                             "default,left-door,right-door,cabl,vagb,bs,m-717-1,m-717-1m,m-717-2,m-717-2m"
+  }
+  
+  driver-textures
+  {
+    driver                              "conductor-0"
+  }
+}
+
+mesh-table
+{
+  default
+  {
+    mesh                                "body717gr2.lm"
+    auto-create                         1
+    
+    effects
+    {
+      frontlight-0
+      {
+        kind                            "corona"
+        att                             "a.red01"
+        texture-kuid                    <kuid:522190:81001>
+        object-size                     0.07
+      }
+      
+      frontlight-1
+      {
+        kind                            "corona"
+        att                             "a.red02"
+        texture-kuid                    <kuid:522190:81001>
+        object-size                     0.07
+      }
+      
+      doorlight-0
+      {
+        kind                            "corona"
+        att                             "a.doorlampL"
+        texture-kuid                    <kuid:522190:81002>
+        object-size                     0.05
+      }
+      
+      doorlight-1
+      {
+        kind                            "corona"
+        att                             "a.doorlampR"
+        texture-kuid                    <kuid:522190:81002>
+        object-size                     0.05
+      }
+      
+      leftstop-0
+      {
+        kind                            "corona"
+        att                             "a.stoplampL"
+        texture-kuid                    <kuid:522190:81003>
+        object-size                     0.05
+      }
+      
+      rightstop-0
+      {
+        kind                            "corona"
+        att                             "a.stoplampR"
+        texture-kuid                    <kuid:522190:81003>
+        object-size                     0.05
+      }
+      
+      exbody2-0
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+      
+      cab-0
+      {
+        kind                            "texture-replacement"
+        texture                         "k_cab01.texture"
+      }
+      
+      interior-0
+      {
+        kind                            "texture-replacement"
+        texture                         "k_int01.texture"
+      }
+      
+      windows-0
+      {
+        kind                            "texture-replacement"
+        texture                         "k_windows01-k_windows01a.texture"
+      }
+    }
+  }
+  
+  numbers
+  {
+    mesh                                "numbers-n.im"
+    mesh-asset                          <kuid:522190:817140>
+    auto-create                         1
+    att                                 "a.doors"
+    att-parent                          "default"
+    
+    effects
+    {
+      runum-0
+      {
+        kind                            "texture-replacement"
+        texture                         "k_num01.texture"
+      }
+      
+      runum-1
+      {
+        kind                            "texture-replacement"
+        texture                         "k_num02.texture"
+      }
+      
+      runum-2
+      {
+        kind                            "texture-replacement"
+        texture                         "k_num03.texture"
+      }
+      
+      runum-3
+      {
+        kind                            "texture-replacement"
+        texture                         "k_num04.texture"
+      }
+      
+      runum-4
+      {
+        kind                            "texture-replacement"
+        texture                         "k_num05.texture"
+      }
+    }
+  }
+  
+  left-door
+  {
+    mesh                                "door-L.lm"
+    anim                                "door-L.kin"
+    auto-create                         1
+    att                                 "a.doors"
+    att-parent                          "default"
+    
+    effects
+    {
+      exbody2-1
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+      
+      interior-1
+      {
+        kind                            "texture-replacement"
+        texture                         "k_int01.texture"
+      }
+      
+      windows-1
+      {
+        kind                            "texture-replacement"
+        texture                         "k_windows01-k_windows01a.texture"
+      }
+    }
+  }
+  
+  right-door
+  {
+    mesh                                "door-R.lm"
+    anim                                "door-R.kin"
+    auto-create                         1
+    att                                 "a.doors"
+    att-parent                          "default"
+    
+    effects
+    {
+      exbody2-2
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+      
+      interior-2
+      {
+        kind                            "texture-replacement"
+        texture                         "k_int01.texture"
+      }
+      
+      windows-2
+      {
+        kind                            "texture-replacement"
+        texture                         "k_windows01-k_windows01a.texture"
+      }
+    }
+  }
+  
+  conductor-0
+  {
+    mesh                                "driver81.lm"
+    att                                 "a.driverfront"
+    att-parent                          "default"
+    auto-create                         0
+    mesh-asset                          <kuid:522190:817140>
+    
+    effects
+    {
+      driver-0
+      {
+        kind                            "texture-replacement"
+        texture                         "k_driver01.texture"
+      }
+    }
+  }
+  
+  cabl
+  {
+    mesh                                "cabl.lm"
+    anim                                "cabl.kin"
+    auto-create                         1
+    att                                 "a.doors"
+    att-parent                          "default"
+    
+    effects
+    {
+      exbody2-3
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+      
+      cab-1
+      {
+        kind                            "texture-replacement"
+        texture                         "k_cab01.texture"
+      }
+      
+      windows-3
+      {
+        kind                            "texture-replacement"
+        texture                         "k_windows01-k_windows01a.texture"
+      }
+    }
+  }
+  
+  cabf
+  {
+    mesh                                "cabf.lm"
+    anim                                "cabf.kin"
+    auto-create                         1
+    att                                 "a.doors"
+    att-parent                          "default"
+    
+    effects
+    {
+      exbody2-4
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+      
+      cab-2
+      {
+        kind                            "texture-replacement"
+        texture                         "k_cab01.texture"
+      }
+      
+      interior-3
+      {
+        kind                            "texture-replacement"
+        texture                         "k_int01.texture"
+      }
+    }
+  }
+  
+  vagb
+  {
+    mesh                                "vagb.lm"
+    anim                                "vagb.kin"
+    auto-create                         1
+    att                                 "a.doors"
+    att-parent                          "default"
+    
+    effects
+    {
+      exbody2-5
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+      
+      interior-4
+      {
+        kind                            "texture-replacement"
+        texture                         "k_int01.texture"
+      }
+      
+      windows-4
+      {
+        kind                            "texture-replacement"
+        texture                         "k_windows01-k_windows01a.texture"
+      }
+    }
+  }
+  
+  num
+  {
+    mesh                                "num.im"
+    auto-create                         1
+    att                                 "a.doors"
+    att-parent                          "default"
+    
+    effects
+    {
+      number-0
+      {
+        kind                            "name"
+        font                            "danger_space"
+        fontsize                        0.0225
+        fontcolor                       20,20,20
+        att                             "a.num"
+        name                            "number-0"
+      }
+      
+      cab-3
+      {
+        kind                            "texture-replacement"
+        texture                         "k_cab01.texture"
+      }
+    }
+  }
+  
+  rightwiper-0
+  {
+    mesh                                "wip-R.im"
+    anim                                "wip-R.kin"
+    animation-loop-speed                1
+    auto-create                         1
+    att                                 "a.doors"
+    att-parent                          "default"
+    
+    effects
+    {
+      exbody2-6
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+    }
+  }
+  
+  gofmo2
+  {
+    mesh                                "gofMo2.lm"
+    auto-create                         0
+    att                                 "a.doors"
+    att-parent                          "default"
+    mesh-asset                          <kuid:522190:817140>
+    
+    effects
+    {
+      exbody2-7
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+    }
+  }
+  
+  gofmc2
+  {
+    mesh                                "gofMc2.lm"
+    auto-create                         0
+    att                                 "a.doors"
+    att-parent                          "default"
+    mesh-asset                          <kuid:522190:817140>
+    
+    effects
+    {
+      exbody2-8
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+    }
+  }
+  
+  gofmo3
+  {
+    mesh                                "gofMo3.lm"
+    auto-create                         0
+    att                                 "a.doors"
+    att-parent                          "default"
+    mesh-asset                          <kuid:522190:817140>
+    
+    effects
+    {
+      exbody2-9
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+    }
+  }
+  
+  gofmc3
+  {
+    mesh                                "gofMc3.lm"
+    auto-create                         1
+    att                                 "a.doors"
+    att-parent                          "default"
+    mesh-asset                          <kuid:522190:817140>
+    
+    effects
+    {
+      exbody2-10
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+    }
+  }
+  
+  goflo3
+  {
+    mesh                                "gofLo3.lm"
+    auto-create                         0
+    att                                 "a.doors"
+    att-parent                          "default"
+    mesh-asset                          <kuid:522190:817140>
+    
+    effects
+    {
+      exbody2-11
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+    }
+  }
+  
+  goflc3
+  {
+    mesh                                "gofLc3.lm"
+    auto-create                         0
+    att                                 "a.doors"
+    att-parent                          "default"
+    mesh-asset                          <kuid:522190:817140>
+    
+    effects
+    {
+      exbody2-12
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+    }
+  }
+  
+  tab01
+  {
+    mesh                                "tab-G.im"
+    auto-create                         1
+    att                                 "a.doors"
+    att-parent                          "default"
+    
+    effects
+    {
+      exbody2-13
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+      
+      cab-4
+      {
+        kind                            "texture-replacement"
+        texture                         "k_cab01.texture"
+      }
+    }
+  }
+  
+  tab02
+  {
+    mesh                                "tab-D.im"
+    auto-create                         0
+    att                                 "a.doors"
+    att-parent                          "default"
+    
+    effects
+    {
+      exbody2-14
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+      
+      cab-5
+      {
+        kind                            "texture-replacement"
+        texture                         "k_cab01.texture"
+      }
+    }
+  }
+  
+  tab03
+  {
+    mesh                                "tab-P.im"
+    auto-create                         0
+    att                                 "a.doors"
+    att-parent                          "default"
+    
+    effects
+    {
+      exbody2-15
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+      
+      cab-6
+      {
+        kind                            "texture-replacement"
+        texture                         "k_cab01.texture"
+      }
+    }
+  }
+  
+  tab04
+  {
+    mesh                                "tab-C.im"
+    auto-create                         0
+    att                                 "a.doors"
+    att-parent                          "default"
+    
+    effects
+    {
+      dest-0
+      {
+        kind                            "name"
+        font                            "danger"
+        fontsize                        0.02
+        fontcolor                       20,20,20
+        att                             "a.dest"
+        name                            "dest-0"
+      }
+      
+      exbody2-16
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+      
+      cab-7
+      {
+        kind                            "texture-replacement"
+        texture                         "k_cab01.texture"
+      }
+    }
+  }
+  
+  sid01
+  {
+    mesh                                "sid1.lm"
+    auto-create                         1
+    att                                 "a.doors"
+    att-parent                          "default"
+    mesh-asset                          <kuid:522190:817140>
+    
+    effects
+    {
+      interior-m-0
+      {
+        kind                            "texture-replacement"
+        texture                         "k_intm01.texture"
+      }
+    }
+  }
+  
+  por01
+  {
+    mesh                                "por1.lm"
+    auto-create                         1
+    att                                 "a.doors"
+    att-parent                          "default"
+    mesh-asset                          <kuid:522190:817140>
+    
+    effects
+    {
+      interior-m-1
+      {
+        kind                            "texture-replacement"
+        texture                         "k_intm01.texture"
+      }
+    }
+  }
+  
+  tech-oborud
+  {
+    mesh                                "tech-oborud-gr.im"
+    auto-create                         0
+    att                                 "a.doors"
+    att-parent                          "default"
+    mesh-asset                          <kuid:522190:817140>
+    
+    effects
+    {
+      interior-m-2
+      {
+        kind                            "texture-replacement"
+        texture                         "k_intm01.texture"
+      }
+    }
+  }
+  
+  bs
+  {
+    mesh                                "b-717.lm"
+    auto-create                         1
+    att                                 "a.doors"
+    att-parent                          "default"
+    mesh-asset                          <kuid:522190:817140>
+    
+    effects
+    {
+      exbody2-17
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+      
+      cab-8
+      {
+        kind                            "texture-replacement"
+        texture                         "k_cab01.texture"
+      }
+      
+      interior-5
+      {
+        kind                            "texture-replacement"
+        texture                         "k_int01.texture"
+      }
+      
+      windows-5
+      {
+        kind                            "texture-replacement"
+        texture                         "k_windows01-k_windows01a.texture"
+      }
+    }
+  }
+  
+  sl1-l1
+  {
+    mesh                                "s-717-l1.lm"
+    auto-create                         1
+    att                                 "a.doors"
+    att-parent                          "default"
+    mesh-asset                          <kuid:522190:817140>
+    
+    effects
+    {
+      reg-0
+      {
+        kind                            "name"
+        fontsize                        0.01
+        fontcolor                       35,35,35
+        att                             "a.name0"
+        name                            "reg-0"
+      }
+      
+      reg-1
+      {
+        kind                            "name"
+        fontsize                        0.01
+        fontcolor                       35,35,35
+        att                             "a.name1"
+        name                            "reg-0"
+      }
+      
+      reg-2
+      {
+        kind                            "name"
+        fontsize                        0.02
+        fontcolor                       35,35,35
+        att                             "a.name2"
+        name                            "reg-0"
+      }
+      
+      exbody2-18
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+      
+      cab-9
+      {
+        kind                            "texture-replacement"
+        texture                         "k_cab01.texture"
+      }
+      
+      interior-6
+      {
+        kind                            "texture-replacement"
+        texture                         "k_int01.texture"
+      }
+    }
+  }
+  
+  m-717-1
+  {
+    mesh                                "m-717-1.lm"
+    auto-create                         0
+    att                                 "a.doors"
+    att-parent                          "default"
+    mesh-asset                          <kuid:522190:817140>
+    
+    effects
+    {
+      exbody2-19
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+      
+      cab-10
+      {
+        kind                            "texture-replacement"
+        texture                         "k_cab01.texture"
+      }
+      
+      interior-7
+      {
+        kind                            "texture-replacement"
+        texture                         "k_int01.texture"
+      }
+      
+      windows-6
+      {
+        kind                            "texture-replacement"
+        texture                         "k_windows01-k_windows01a.texture"
+      }
+      
+      fwhdlight-1
+      {
+        kind                            "corona"
+        att                             "a.light1"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-5
+      {
+        kind                            "corona"
+        att                             "a.light2"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-4
+      {
+        kind                            "corona"
+        att                             "a.light0"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-0
+      {
+        kind                            "corona"
+        att                             "a.light3"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+    }
+  }
+  
+  m-717-1m
+  {
+    mesh                                "m-717-1m.lm"
+    auto-create                         0
+    att                                 "a.doors"
+    att-parent                          "default"
+    mesh-asset                          <kuid:522190:817140>
+    
+    effects
+    {
+      exbody2-20
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+      
+      cab-11
+      {
+        kind                            "texture-replacement"
+        texture                         "k_cab01.texture"
+      }
+      
+      interior-8
+      {
+        kind                            "texture-replacement"
+        texture                         "k_int01.texture"
+      }
+      
+      windows-7
+      {
+        kind                            "texture-replacement"
+        texture                         "k_windows01-k_windows01a.texture"
+      }
+      
+      fwhdlight-1
+      {
+        kind                            "corona"
+        att                             "a.light1"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-5
+      {
+        kind                            "corona"
+        att                             "a.light2"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-4
+      {
+        kind                            "corona"
+        att                             "a.light0"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-0
+      {
+        kind                            "corona"
+        att                             "a.light3"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+    }
+  }
+  
+  m-717-2
+  {
+    mesh                                "m-717-2.lm"
+    auto-create                         0
+    att                                 "a.doors"
+    att-parent                          "default"
+    mesh-asset                          <kuid:522190:817140>
+    
+    effects
+    {
+      exbody2-21
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+      
+      cab-12
+      {
+        kind                            "texture-replacement"
+        texture                         "k_cab01.texture"
+      }
+      
+      interior-9
+      {
+        kind                            "texture-replacement"
+        texture                         "k_int01.texture"
+      }
+      
+      windows-8
+      {
+        kind                            "texture-replacement"
+        texture                         "k_windows01-k_windows01a.texture"
+      }
+      
+      fwhdlight-1
+      {
+        kind                            "corona"
+        att                             "a.light1"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-5
+      {
+        kind                            "corona"
+        att                             "a.light2"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-6
+      {
+        kind                            "corona"
+        att                             "a.light4"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-0
+      {
+        kind                            "corona"
+        att                             "a.light0"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-2
+      {
+        kind                            "corona"
+        att                             "a.light3"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-7
+      {
+        kind                            "corona"
+        att                             "a.light5"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+    }
+  }
+  
+  m-717-2m
+  {
+    mesh                                "m-717-2m.lm"
+    auto-create                         0
+    att                                 "a.doors"
+    att-parent                          "default"
+    mesh-asset                          <kuid:522190:817140>
+    
+    effects
+    {
+      exbody2-22
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+      
+      cab-13
+      {
+        kind                            "texture-replacement"
+        texture                         "k_cab01.texture"
+      }
+      
+      interior-10
+      {
+        kind                            "texture-replacement"
+        texture                         "k_int01.texture"
+      }
+      
+      windows-9
+      {
+        kind                            "texture-replacement"
+        texture                         "k_windows01-k_windows01a.texture"
+      }
+      
+      fwhdlight-1
+      {
+        kind                            "corona"
+        att                             "a.light1"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-5
+      {
+        kind                            "corona"
+        att                             "a.light2"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-6
+      {
+        kind                            "corona"
+        att                             "a.light4"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-0
+      {
+        kind                            "corona"
+        att                             "a.light0"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-2
+      {
+        kind                            "corona"
+        att                             "a.light3"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-7
+      {
+        kind                            "corona"
+        att                             "a.light5"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+    }
+  }
+  
+  m-717-3
+  {
+    mesh                                "m-717-3.lm"
+    auto-create                         0
+    att                                 "a.doors"
+    att-parent                          "default"
+    mesh-asset                          <kuid:522190:817140>
+    
+    effects
+    {
+      exbody2-23
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+      
+      cab-14
+      {
+        kind                            "texture-replacement"
+        texture                         "k_cab01.texture"
+      }
+      
+      interior-11
+      {
+        kind                            "texture-replacement"
+        texture                         "k_int01.texture"
+      }
+      
+      fwhdlight-1
+      {
+        kind                            "corona"
+        att                             "a.light1"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-5
+      {
+        kind                            "corona"
+        att                             "a.light2"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-4
+      {
+        kind                            "corona"
+        att                             "a.light0"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-0
+      {
+        kind                            "corona"
+        att                             "a.light3"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+    }
+  }
+  
+  m-717-3m
+  {
+    mesh                                "m-717-3m.lm"
+    auto-create                         0
+    att                                 "a.doors"
+    att-parent                          "default"
+    mesh-asset                          <kuid:522190:817140>
+    
+    effects
+    {
+      exbody2-24
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+      
+      cab-15
+      {
+        kind                            "texture-replacement"
+        texture                         "k_cab01.texture"
+      }
+      
+      interior-12
+      {
+        kind                            "texture-replacement"
+        texture                         "k_int01.texture"
+      }
+      
+      fwhdlight-1
+      {
+        kind                            "corona"
+        att                             "a.light1"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-5
+      {
+        kind                            "corona"
+        att                             "a.light2"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-4
+      {
+        kind                            "corona"
+        att                             "a.light0"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-0
+      {
+        kind                            "corona"
+        att                             "a.light3"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+    }
+  }
+  
+  m-717-4
+  {
+    mesh                                "m-717-4.lm"
+    auto-create                         0
+    att                                 "a.doors"
+    att-parent                          "default"
+    mesh-asset                          <kuid:522190:817140>
+    
+    effects
+    {
+      exbody2-25
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+      
+      cab-16
+      {
+        kind                            "texture-replacement"
+        texture                         "k_cab01.texture"
+      }
+      
+      interior-13
+      {
+        kind                            "texture-replacement"
+        texture                         "k_int01.texture"
+      }
+      
+      fwhdlight-1
+      {
+        kind                            "corona"
+        att                             "a.light1"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-6
+      {
+        kind                            "corona"
+        att                             "a.light3"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-7
+      {
+        kind                            "corona"
+        att                             "a.light4"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-0
+      {
+        kind                            "corona"
+        att                             "a.light0"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-5
+      {
+        kind                            "corona"
+        att                             "a.light2"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-2
+      {
+        kind                            "corona"
+        att                             "a.light5"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+    }
+  }
+  
+  m-717-4m
+  {
+    mesh                                "m-717-4m.lm"
+    auto-create                         0
+    att                                 "a.doors"
+    att-parent                          "default"
+    mesh-asset                          <kuid:522190:817140>
+    
+    effects
+    {
+      exbody2-26
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+      
+      cab-17
+      {
+        kind                            "texture-replacement"
+        texture                         "k_cab01.texture"
+      }
+      
+      interior-14
+      {
+        kind                            "texture-replacement"
+        texture                         "k_int01.texture"
+      }
+      
+      fwhdlight-1
+      {
+        kind                            "corona"
+        att                             "a.light1"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-6
+      {
+        kind                            "corona"
+        att                             "a.light3"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-7
+      {
+        kind                            "corona"
+        att                             "a.light4"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-0
+      {
+        kind                            "corona"
+        att                             "a.light0"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-5
+      {
+        kind                            "corona"
+        att                             "a.light2"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-2
+      {
+        kind                            "corona"
+        att                             "a.light5"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+    }
+  }
+  
+  m-717-5
+  {
+    mesh                                "m-717-5.lm"
+    auto-create                         0
+    att                                 "a.doors"
+    att-parent                          "default"
+    mesh-asset                          <kuid:522190:817140>
+    
+    effects
+    {
+      exbody2-27
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+      
+      cab-18
+      {
+        kind                            "texture-replacement"
+        texture                         "k_cab01.texture"
+      }
+      
+      interior-15
+      {
+        kind                            "texture-replacement"
+        texture                         "k_int01.texture"
+      }
+      
+      fwhdlight-0
+      {
+        kind                            "corona"
+        att                             "a.light0"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.3
+      }
+      
+      fwhdlight-1
+      {
+        kind                            "corona"
+        att                             "a.light1"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.3
+      }
+      
+      fwhdlight-6
+      {
+        kind                            "corona"
+        att                             "a.light3"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.3
+      }
+      
+      fwhdlight-5
+      {
+        kind                            "corona"
+        att                             "a.light2"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.3
+      }
+      
+      fwhdlight-7
+      {
+        kind                            "corona"
+        att                             "a.light4"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.3
+      }
+      
+      fwhdlight-2
+      {
+        kind                            "corona"
+        att                             "a.light5"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.3
+      }
+    }
+  }
+  
+  m-717-5m
+  {
+    mesh                                "m-717-5m.lm"
+    auto-create                         1
+    att                                 "a.doors"
+    att-parent                          "default"
+    mesh-asset                          <kuid:522190:817140>
+    
+    effects
+    {
+      exbody2-28
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+      
+      cab-19
+      {
+        kind                            "texture-replacement"
+        texture                         "k_cab01.texture"
+      }
+      
+      interior-16
+      {
+        kind                            "texture-replacement"
+        texture                         "k_int01.texture"
+      }
+      
+      fwhdlight-0
+      {
+        kind                            "corona"
+        att                             "a.light0"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.3
+      }
+      
+      fwhdlight-1
+      {
+        kind                            "corona"
+        att                             "a.light1"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.3
+      }
+      
+      fwhdlight-6
+      {
+        kind                            "corona"
+        att                             "a.light3"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.3
+      }
+      
+      fwhdlight-5
+      {
+        kind                            "corona"
+        att                             "a.light2"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.3
+      }
+      
+      fwhdlight-7
+      {
+        kind                            "corona"
+        att                             "a.light4"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.3
+      }
+      
+      fwhdlight-2
+      {
+        kind                            "corona"
+        att                             "a.light5"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.3
+      }
+    }
+  }
+  
+  equipment-0
+  {
+    mesh                                "equ81.lm"
+    auto-create                         1
+    att                                 "a.doors"
+    att-parent                          "default"
+    mesh-asset                          <kuid:522190:817140>
+    
+    effects
+    {
+      exbody2-29
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+    }
+  }
+  
+  kranf
+  {
+    mesh                                "kranf.im"
+    anim                                "kranf.kin"
+    auto-create                         1
+    att                                 "a.doors"
+    att-parent                          "default"
+    
+    effects
+    {
+      exbody2-30
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+    }
+  }
+  
+  kranb
+  {
+    mesh                                "kranb.im"
+    anim                                "kranb.kin"
+    auto-create                         1
+    att                                 "a.doors"
+    att-parent                          "default"
+    
+    effects
+    {
+      exbody2-31
+      {
+        kind                            "texture-replacement"
+        texture                         "k_body01.texture"
+      }
+    }
+  }
+  
+  disc-1
+  {
+    mesh                                "disc.im"
+    auto-create                         1
+    att                                 "a.disc1"
+    att-parent                          "default"
+    mesh-asset                          <kuid2:486576:111:1>
+  }
+  
+  coupler-0
+  {
+    mesh                                "coups.lm"
+    auto-create                         1
+    att                                 "a.bog2"
+    att-parent                          "default"
+    mesh-asset                          <kuid:522190:81051>
+  }
+  
+  coupler-1
+  {
+    mesh                                "coups.lm"
+    auto-create                         1
+    att                                 "a.bog3"
+    att-parent                          "default"
+    mesh-asset                          <kuid:522190:81051>
+  }
+  
+  groundplane
+  {
+    mesh                                "shadow.im"
+    auto-create                         1
+  }
+  
+  shadow
+  {
+    mesh                                "shadow.im"
+    auto-create                         0
+  }
+}
+
+queues
+{
+  workers
+  {
+    passenger-queue                     "1"
+    size                                7
+    initial-count                       0
+    product-kuid                        <kuid:571870:901>
+    
+    attachment-points
+    {
+      0                                 "a.brigadasit00"
+      1                                 "a.brigadasit01"
+      2                                 "a.brigadasit02"
+      3                                 "a.brigadasit03"
+      4                                 "a.brigadasit04"
+      5                                 "a.brigadasit05"
+      6                                 "a.brigadasit06"
+    }
+    
+    allowed-products
+    {
+      0                                 <kuid:571870:901>
+    }
+  }
+}
+
+bogeys
+{
+  0
+  {
+    bogey                               <kuid:522190:81701>
+    reversed                            0
+  }
+  
+  1
+  {
+    bogey                               <kuid:522190:81701>
+    reversed                            0
+  }
+  
+  2
+  {
+    bogey                               <kuid:522190:81051>
+    reversed                            0
+  }
+  
+  3
+  {
+    bogey                               <kuid:522190:81051>
+    reversed                            1
+  }
+}
+
+thumbnails
+{
+  0
+  {
+    image                               "k_icon01.texture"
+    width                               128
+    height                              64
+  }
+  
+  1
+  {
+    image                               "thumbnail.jpg"
+    width                               240
+    height                              180
+  }
+}
+
+kuid-table
+{
+  cyriscript                            <kuid2:486576:111:1>
+  exbodies                              <kuid:522190:8171700>
+  drivers                               <kuid:522190:81010>
+  numbers                               <kuid:522190:81015>
+  reds                                  <kuid:522190:81001>
+  white                                 <kuid:522190:81002>
+  orange                                <kuid:522190:81003>
+  hlight-0                              <kuid:522190:81008>
+  hlight-1                              <kuid:522190:81009>
+  0                                     <kuid:522190:81701>
+  1                                     <kuid:522190:81020>
+  2                                     <kuid:486576:81080>
+  3                                     <kuid:522190:81031>
+  4                                     <kuid:522190:81040>
+  5                                     <kuid:522190:817140>
+  6                                     <kuid:522190:81051>
+  7                                     <kuid:571870:901>
+}

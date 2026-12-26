@@ -208,8 +208,9 @@ class CyriScript_717 isclass CyriScriptSecondary
 					}				
 				}
 				if (!up)
-				{			
-					if ((!m_simpleMode and delta > 0.45) or (m_simpleMode and delta > 0.7))
+				{	
+					bool simpleMode = IsSimpleMode();
+					if ((!simpleMode and delta > 0.45) or (simpleMode and delta > 0.7))
 					{
 						up = true;
 						int old = nsu;
@@ -223,7 +224,8 @@ class CyriScript_717 isclass CyriScriptSecondary
 				}
 				if (!down)
 				{
-					if ((!m_simpleMode and delta < -0.4) or (m_simpleMode and delta < -0.6))
+					bool simpleMode = IsSimpleMode();
+					if ((!simpleMode and delta < -0.4) or (simpleMode and delta < -0.6))
 					{
 						int old = nsd;
 						nsd = s/dns;

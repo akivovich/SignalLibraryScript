@@ -1,0 +1,2 @@
+Primary=textures/speed/k_speed01_9.jpg
+Tile=st

@@ -1,0 +1,3 @@
+Primary=textures/cab/k_none.tga
+Alpha=textures/cab/k_none.tga
+Tile=st

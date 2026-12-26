@@ -1,0 +1,2 @@
+Primary=textures/lamp/k_lamp_red_off.jpg
+Tile=st

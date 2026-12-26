@@ -1,0 +1,66 @@
+﻿
+kuid                                    <kuid:486576:810801>
+username                                "k mv 81-717/714 cabin 01 textures"
+category-class                          "JO"
+kind                                    "texture-group"
+author                                  "CyrilMax, antonkachsheev"
+organisation                            "CyriTRAINZ"
+contact-website                         "http://cyritrainz.ru"
+category-region                         "RU"
+category-era                            "2000s"
+trainz-build                            2.9
+description                             "Долнительные текстуры для кабины (свет, лампы и цифры)."
+
+textures
+{
+  0                                     "k_none.texture"
+  1                                     "k_cab01.texture"
+  2                                     "k_cab02.texture"
+  3                                     "k_cab03.texture"
+  4                                     "k_cab04.texture"
+  5                                     "k_speed01.texture"
+  6                                     "k_speed02.texture"
+  7                                     "k_speed01_0.texture"
+  8                                     "k_speed01_1.texture"
+  9                                     "k_speed01_2.texture"
+  10                                    "k_speed01_3.texture"
+  11                                    "k_speed01_4.texture"
+  12                                    "k_speed01_5.texture"
+  13                                    "k_speed01_6.texture"
+  14                                    "k_speed01_7.texture"
+  15                                    "k_speed01_8.texture"
+  16                                    "k_speed01_9.texture"
+  17                                    "k_speed02_0.texture"
+  18                                    "k_speed02_1.texture"
+  19                                    "k_speed02_2.texture"
+  20                                    "k_speed02_3.texture"
+  21                                    "k_speed02_4.texture"
+  22                                    "k_speed02_5.texture"
+  23                                    "k_speed02_6.texture"
+  24                                    "k_speed02_7.texture"
+  25                                    "k_speed02_8.texture"
+  26                                    "k_speed02_9.texture"
+  27                                    "k_lamp_green_off.texture"
+  28                                    "k_lamp_green_on.texture"
+  29                                    "k_lamp_orange_off.texture"
+  30                                    "k_lamp_orange_on.texture"
+  31                                    "k_lamp_red_off.texture"
+  32                                    "k_lamp_red_on.texture"
+  33                                    "k_lamp_pult_off.texture"
+  34                                    "k_lamp_pult_on.texture"
+  35                                    "k_lamp_pult_w.texture"
+}
+
+thumbnails
+{
+  0
+  {
+    image                               "thumbnail.jpg"
+    width                               240
+    height                              180
+  }
+}
+
+kuid-table
+{
+}

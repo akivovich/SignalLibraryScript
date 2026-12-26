@@ -882,7 +882,7 @@ mesh-table
       fwhdlight-0
       {
         kind                            "corona"
-        att                             "a.light1"
+        att                             "a.light3"
         texture-kuid                    <kuid:522190:81008>
         object-size                     0.25
       }
@@ -890,7 +890,7 @@ mesh-table
       fwhdlight-1
       {
         kind                            "corona"
-        att                             "a.light2"
+        att                             "a.light1"
         texture-kuid                    <kuid:522190:81008>
         object-size                     0.25
       }
@@ -906,7 +906,7 @@ mesh-table
       fwhdlight-5
       {
         kind                            "corona"
-        att                             "a.light3"
+        att                             "a.light2"
         texture-kuid                    <kuid:522190:81008>
         object-size                     0.25
       }
@@ -950,7 +950,7 @@ mesh-table
       fwhdlight-0
       {
         kind                            "corona"
-        att                             "a.light1"
+        att                             "a.light3"
         texture-kuid                    <kuid:522190:81008>
         object-size                     0.25
       }
@@ -958,7 +958,7 @@ mesh-table
       fwhdlight-1
       {
         kind                            "corona"
-        att                             "a.light2"
+        att                             "a.light1"
         texture-kuid                    <kuid:522190:81008>
         object-size                     0.25
       }
@@ -974,7 +974,7 @@ mesh-table
       fwhdlight-5
       {
         kind                            "corona"
-        att                             "a.light3"
+        att                             "a.light2"
         texture-kuid                    <kuid:522190:81008>
         object-size                     0.25
       }
@@ -1015,7 +1015,7 @@ mesh-table
         texture                         "k_windows01-k_windows01a.texture"
       }
       
-      fwhdlight-0
+      fwhdlight-1
       {
         kind                            "corona"
         att                             "a.light1"
@@ -1023,15 +1023,7 @@ mesh-table
         object-size                     0.25
       }
       
-      fwhdlight-1
-      {
-        kind                            "corona"
-        att                             "a.light2"
-        texture-kuid                    <kuid:522190:81008>
-        object-size                     0.25
-      }
-      
-      fwhdlight-2
+      fwhdlight-6
       {
         kind                            "corona"
         att                             "a.light4"
@@ -1039,7 +1031,15 @@ mesh-table
         object-size                     0.25
       }
       
-      fwhdlight-4
+      fwhdlight-5
+      {
+        kind                            "corona"
+        att                             "a.light2"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-0
       {
         kind                            "corona"
         att                             "a.light0"
@@ -1047,18 +1047,18 @@ mesh-table
         object-size                     0.25
       }
       
-      fwhdlight-5
+      fwhdlight-7
       {
         kind                            "corona"
-        att                             "a.light3"
+        att                             "a.light5"
         texture-kuid                    <kuid:522190:81008>
         object-size                     0.25
       }
       
-      fwhdlight-6
+      fwhdlight-2
       {
         kind                            "corona"
-        att                             "a.light5"
+        att                             "a.light3"
         texture-kuid                    <kuid:522190:81008>
         object-size                     0.25
       }
@@ -1099,7 +1099,7 @@ mesh-table
         texture                         "k_windows01-k_windows01a.texture"
       }
       
-      fwhdlight-0
+      fwhdlight-1
       {
         kind                            "corona"
         att                             "a.light1"
@@ -1107,15 +1107,7 @@ mesh-table
         object-size                     0.25
       }
       
-      fwhdlight-1
-      {
-        kind                            "corona"
-        att                             "a.light2"
-        texture-kuid                    <kuid:522190:81008>
-        object-size                     0.25
-      }
-      
-      fwhdlight-2
+      fwhdlight-6
       {
         kind                            "corona"
         att                             "a.light4"
@@ -1123,7 +1115,15 @@ mesh-table
         object-size                     0.25
       }
       
-      fwhdlight-4
+      fwhdlight-5
+      {
+        kind                            "corona"
+        att                             "a.light2"
+        texture-kuid                    <kuid:522190:81008>
+        object-size                     0.25
+      }
+      
+      fwhdlight-0
       {
         kind                            "corona"
         att                             "a.light0"
@@ -1131,18 +1131,18 @@ mesh-table
         object-size                     0.25
       }
       
-      fwhdlight-5
+      fwhdlight-7
       {
         kind                            "corona"
-        att                             "a.light3"
+        att                             "a.light5"
         texture-kuid                    <kuid:522190:81008>
         object-size                     0.25
       }
       
-      fwhdlight-6
+      fwhdlight-2
       {
         kind                            "corona"
-        att                             "a.light5"
+        att                             "a.light3"
         texture-kuid                    <kuid:522190:81008>
         object-size                     0.25
       }
@@ -1180,7 +1180,7 @@ mesh-table
       fwhdlight-0
       {
         kind                            "corona"
-        att                             "a.light1"
+        att                             "a.light3"
         texture-kuid                    <kuid:522190:81008>
         object-size                     0.25
       }
@@ -1188,7 +1188,7 @@ mesh-table
       fwhdlight-1
       {
         kind                            "corona"
-        att                             "a.light2"
+        att                             "a.light1"
         texture-kuid                    <kuid:522190:81008>
         object-size                     0.25
       }
@@ -1204,7 +1204,7 @@ mesh-table
       fwhdlight-5
       {
         kind                            "corona"
-        att                             "a.light3"
+        att                             "a.light2"
         texture-kuid                    <kuid:522190:81008>
         object-size                     0.25
       }
@@ -1242,7 +1242,7 @@ mesh-table
       fwhdlight-0
       {
         kind                            "corona"
-        att                             "a.light1"
+        att                             "a.light3"
         texture-kuid                    <kuid:522190:81008>
         object-size                     0.25
       }
@@ -1250,7 +1250,7 @@ mesh-table
       fwhdlight-1
       {
         kind                            "corona"
-        att                             "a.light2"
+        att                             "a.light1"
         texture-kuid                    <kuid:522190:81008>
         object-size                     0.25
       }
@@ -1266,7 +1266,7 @@ mesh-table
       fwhdlight-5
       {
         kind                            "corona"
-        att                             "a.light3"
+        att                             "a.light2"
         texture-kuid                    <kuid:522190:81008>
         object-size                     0.25
       }
@@ -1301,7 +1301,7 @@ mesh-table
         texture                         "k_int01.texture"
       }
       
-      fwhdlight-0
+      fwhdlight-1
       {
         kind                            "corona"
         att                             "a.light1"
@@ -1309,7 +1309,7 @@ mesh-table
         object-size                     0.25
       }
       
-      fwhdlight-1
+      fwhdlight-6
       {
         kind                            "corona"
         att                             "a.light3"
@@ -1317,7 +1317,7 @@ mesh-table
         object-size                     0.25
       }
       
-      fwhdlight-2
+      fwhdlight-7
       {
         kind                            "corona"
         att                             "a.light4"
@@ -1325,7 +1325,7 @@ mesh-table
         object-size                     0.25
       }
       
-      fwhdlight-4
+      fwhdlight-0
       {
         kind                            "corona"
         att                             "a.light0"
@@ -1341,7 +1341,7 @@ mesh-table
         object-size                     0.25
       }
       
-      fwhdlight-6
+      fwhdlight-2
       {
         kind                            "corona"
         att                             "a.light5"
@@ -1379,7 +1379,7 @@ mesh-table
         texture                         "k_int01.texture"
       }
       
-      fwhdlight-0
+      fwhdlight-1
       {
         kind                            "corona"
         att                             "a.light1"
@@ -1387,7 +1387,7 @@ mesh-table
         object-size                     0.25
       }
       
-      fwhdlight-1
+      fwhdlight-6
       {
         kind                            "corona"
         att                             "a.light3"
@@ -1395,7 +1395,7 @@ mesh-table
         object-size                     0.25
       }
       
-      fwhdlight-2
+      fwhdlight-7
       {
         kind                            "corona"
         att                             "a.light4"
@@ -1403,7 +1403,7 @@ mesh-table
         object-size                     0.25
       }
       
-      fwhdlight-4
+      fwhdlight-0
       {
         kind                            "corona"
         att                             "a.light0"
@@ -1419,7 +1419,7 @@ mesh-table
         object-size                     0.25
       }
       
-      fwhdlight-6
+      fwhdlight-2
       {
         kind                            "corona"
         att                             "a.light5"
@@ -1465,7 +1465,7 @@ mesh-table
         object-size                     0.3
       }
       
-      fwhdlight-1
+      fwhdlight-5
       {
         kind                            "corona"
         att                             "a.light2"
@@ -1473,7 +1473,7 @@ mesh-table
         object-size                     0.3
       }
       
-      fwhdlight-2
+      fwhdlight-7
       {
         kind                            "corona"
         att                             "a.light4"
@@ -1481,7 +1481,7 @@ mesh-table
         object-size                     0.3
       }
       
-      fwhdlight-3
+      fwhdlight-2
       {
         kind                            "corona"
         att                             "a.light5"
@@ -1489,7 +1489,7 @@ mesh-table
         object-size                     0.3
       }
       
-      fwhdlight-4
+      fwhdlight-1
       {
         kind                            "corona"
         att                             "a.light1"
@@ -1497,7 +1497,7 @@ mesh-table
         object-size                     0.3
       }
       
-      fwhdlight-5
+      fwhdlight-6
       {
         kind                            "corona"
         att                             "a.light3"
@@ -1543,7 +1543,7 @@ mesh-table
         object-size                     0.3
       }
       
-      fwhdlight-1
+      fwhdlight-5
       {
         kind                            "corona"
         att                             "a.light2"
@@ -1551,7 +1551,7 @@ mesh-table
         object-size                     0.3
       }
       
-      fwhdlight-2
+      fwhdlight-7
       {
         kind                            "corona"
         att                             "a.light4"
@@ -1559,7 +1559,7 @@ mesh-table
         object-size                     0.3
       }
       
-      fwhdlight-3
+      fwhdlight-2
       {
         kind                            "corona"
         att                             "a.light5"
@@ -1567,7 +1567,7 @@ mesh-table
         object-size                     0.3
       }
       
-      fwhdlight-4
+      fwhdlight-1
       {
         kind                            "corona"
         att                             "a.light1"
@@ -1575,7 +1575,7 @@ mesh-table
         object-size                     0.3
       }
       
-      fwhdlight-5
+      fwhdlight-6
       {
         kind                            "corona"
         att                             "a.light3"

@@ -1,6 +1,6 @@
 ﻿
 username                                "k mv 81-717/714 cabin 01"
-kuid                                    <kuid2:522190:81080:1>
+kuid                                    <kuid:486576:81080>
 kind                                    "interior"
 cabin-visible-from-outside              0
 outside-visible-from-cabin              0
@@ -3728,6 +3728,6 @@ thumbnails
 
 kuid-table
 {
-  textures                              <kuid:522190:810801>
+  textures                              <kuid:486576:810801>
   0                                     <kuid2:486576:111:1>
 }

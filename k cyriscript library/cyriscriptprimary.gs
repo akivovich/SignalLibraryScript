@@ -3,69 +3,64 @@ include "CyriScriptSecondary.gs"
 
 final class CyTUtility {
 
-	public Asset				parent;
-	public Soup 				iconSoup = Constructors.NewSoup();
+	public Asset parent;
+	public Soup  iconSoup = Constructors.NewSoup();
+	public Soup  cache = Constructors.NewSoup();
 //---------------------------------------------------------------------
-	public string 			face = "Arial";
-	public string				font0 = "<font face=" + face + " color=#B8B8B8 size=1><b>";// help text
-	public string				font1 = "<font face=" + face + " color=#D8D8D8 size=3><b>";// cell text
-	public string				font2 = "<font face=" + face + " color=#D8D8D8 size=3><b>";// sub header
-	public string				font3 = "<font face=" + face + " color=#E8E8E8 size=3><b>";// header
-	public string				endFont = "</b></font>";
-	public string				field2 = "#666666";				// sub section background
-	public string				field3 = "#4d4d4d";				// main section background
-	public int					rowheight = 20;						// Table row height
-	public int					iconsize = 20;						// Header icon size
-	public int					buttonsize = 24;					// Button icon size		
-	public int					W1 = 200;									// width of left hand cell
-	public int					W2 = 300;									// width of right hand cell	
-	public int					Section = 0;							// Object properties HTML section
-	public int					SubSection = 0;						// Object properties HTML sub section
+	public string face = "Arial";
+	public string font0 = "<font face=" + face + " color=#B8B8B8 size=1><b>";// help text
+	public string font1 = "<font face=" + face + " color=#D8D8D8 size=3><b>";// cell text
+	public string font2 = "<font face=" + face + " color=#D8D8D8 size=3><b>";// sub header
+	public string font3 = "<font face=" + face + " color=#E8E8E8 size=3><b>";// header
+	public string endFont = "</b></font>";
+	public string field2 = "#666666";	// sub section background
+	public string field3 = "#4d4d4d";	// main section background
+	public int	rowheight = 20;		 	 // Table row height
+	public int	iconsize = 20;			 // Header icon size
+	public int	buttonsize = 24;		 // Button icon size		
+	public int	W1 = 200;				 // width of left hand cell
+	public int	W2 = 300;				 // width of right hand cell	
+	public int	Section = 0;			 // Object properties HTML section
+	public int	SubSection = 0;			 // Object properties HTML sub section
 //---------------------------------------------------------------------
 	public StringTable	stringtable;
 	public StringTable	UserStrings;
-	public string				copyrighttext;
+	public string copyrighttext;
 //---------------------------------------------------------------------
-	string							LogResult;
+	string LogResult;
 //---------------------------------------------------------------------
-/*int									helpLeft = 25;						// help window left side
-	int									helpTop = 50;							// help window top
-	int									helpWidth = 300;					// help window width
-	int									helpHeight = 700;					// help window height
-	int									helpminwidth = 50;				// minimised help window width
-	int									helpminheight = 30;				// minimised help window width	*/
-	public Browser			ErrorBrowser;
-	Browser 						Box;
+	public Browser ErrorBrowser;
+	Browser	Box;
 //---------------------------------------------------------------------
-	public void 				Add(string[] sArray, string s);
-	public string				BoolString(bool query, string tstring, string fstring);
-	void 								BrowserOpen(string Param1, string Param2, string Param3);
-	public string 			Button(bool control, string property, string icon);
-	public string 			Cell(int width, string data);
-	public bool 				EffectPresent(MeshObject mo, string mesh, string effect);	
-	public void 				Error(MapObject Caller, MapObject Target, string Caption, string Data);
-	public void 				Error(MapObject Caller, string Caption, string Data);
-	public void 				Error(string Caption, string Data);	
-	public int 					GetCarPosition(Vehicle car, Vehicle[] vehicles);
-	public Asset 				GetCorona(MeshObject mo, string mesh, string effect);
-	public string				GetIcon(string icon);
-	public string 			Header(bool control,int section, string content, string icon);
-	public string 			Item(bool control, string content);
-	public string				KUIDAsHTML(KUID kuid);
-	public string 			KUIDString(Asset asset);
-	public string 			LogSoup(Soup soup);
-	public bool 				Member(string[] sArray, string s);
-	public void 				Remove(string[] sArray, string s);
-	public void					SetFXName(MeshObject Caller, string effect, string value);
-	public string 			SubHeader(bool control,int subsection, string content, string icon);
-	public string 			Table(bool control, string content);
-	public string 			Token(int index, string s, string sep);
-	public bool 				TrainHasDoorsVagFB(Train train, int side);
-	public bool 				TrainPresent(Vehicle car);
-	public string				userstring(string tag);
-	public string 			UserString(string tag);
-	public string				USERSTRING(string tag);
-	public string 			UserString(string tag);
+	public void   Add(string[] sArray, string s);
+	public string BoolString(bool query, string tstring, string fstring);
+	void BrowserOpen(string Param1, string Param2, string Param3);
+	public string Button(bool control, string property, string icon);
+	public string Cell(int width, string data);
+	public bool   EffectPresent(MeshObject mo, string mesh, string effect);	
+	public void   Error(MapObject Caller, MapObject Target, string Caption, string Data);
+	public void   Error(MapObject Caller, string Caption, string Data);
+	public void   Error(string Caption, string Data);	
+	public int 	  GetCarPosition(Vehicle car, Vehicle[] vehicles);
+	public Asset  GetCorona(MeshObject mo, string mesh, string effect);
+	public string GetIcon(string icon);
+	public string Header(bool control,int section, string content, string icon);
+	public string Item(bool control, string content);
+	public string KUIDAsHTML(KUID kuid);
+	public string KUIDString(Asset asset);
+	public string LogSoup(Soup soup);
+	public bool   Member(string[] sArray, string s);
+	public void   Remove(string[] sArray, string s);
+	public void	  SetFXName(MeshObject Caller, string effect, string value);
+	public string SubHeader(bool control,int subsection, string content, string icon);
+	public string Table(bool control, string content);
+	public string Token(int index, string s, string sep);
+	public bool   TrainHasDoorsVagFB(Train train, int side);
+	public bool   TrainPresent(Vehicle car);
+	public string userstring(string tag);
+	public string UserString(string tag);
+	public string USERSTRING(string tag);
+	public string UserString(string tag);
 	
 	public bool  TrainHasDoors(Train train, int side);
 	public bool  TrainHasDoorsTech(Train train, int side);
@@ -73,19 +68,19 @@ final class CyTUtility {
 	public bool  TrainHasDoorsCabFB(Train train, int side);
 //---------------------------------------------------------------------
 
-	public void 		Add(string[] sArray, string s) {
+	public void Add(string[] sArray, string s) {
 // ADD adds s to sArray if not already there
 		if (Member(sArray,s)) {return;}
 		else {sArray[sArray.size()] = s;}
 	}
 
-	public string		BoolString(bool query, string tstring, string fstring) {
+	public string BoolString(bool query, string tstring, string fstring) {
 		string result = UserString(fstring);
 		if (query) result = UserString(tstring);
 		return result;
 	}
 
-	void 						BrowserOpen(string Param1, string Param2, string Param3) {
+	void BrowserOpen(string Param1, string Param2, string Param3) {
 		if (!ErrorBrowser) ErrorBrowser = Constructors.NewBrowser();
 		ErrorBrowser.SetWindowStyle(Browser.STYLE_DEFAULT);
 		ErrorBrowser.SetCloseEnabled(true);
@@ -345,25 +340,39 @@ final class CyTUtility {
 		return res;
 	}
 
-	public bool VehicleHasInteriorM(Vehicle v)
-	{		
-		Soup interiorM = v.GetAsset()
-						  .GetConfigSoup()
-						  .GetNamedSoup("mesh-table")
-						  .GetNamedSoup("default")
-						  .GetNamedSoup("effects")
-						  .GetNamedSoup("interior-m-0");
-		/*
-		Soup s1 = v.GetAsset().GetConfigSoup();
-		Interface.Print("Config:s1"+s1.CountTags());
-		Soup s2 = s1.GetNamedSoup("mesh-table");
-		Interface.Print("Config:s2"+s2.CountTags());
-		Soup s3 = s2.GetNamedSoup("effects");
-		Interface.Print("Config:s3"+s3.CountTags());
-		Soup s4 = s3.GetNamedSoup("interior-m-0");
-		Interface.Print("Config:s3"+s3.CountTags());
-*/
-		return interiorM.CountTags() > 0;
+	bool HasDoorFlash(Soup meshTable)
+	{
+		string[] owners = new string[3];
+		owners[0] = "default";
+		owners[1] = "left-passenger-door";
+		owners[2] = "dop02";
+
+		int i;
+		for (i = 0; i < owners.size(); i++)
+		{
+			Soup owner = meshTable.GetNamedSoup(owners[i]);
+			Soup effects = owner.GetNamedSoup("effects");
+			if (effects.GetIndexForNamedTag("leftflash-0") >= 0) return true;
+		}
+		return false;
+	}
+
+	public bool HasSimpleDoors(Vehicle v)
+	{
+		string id = v.GetId();
+		Soup s = cache.GetNamedSoup(id);
+		if (s.CountTags() > 0) return s.GetNamedTagAsBool("simpleDoors");
+
+		Soup mt = v.GetAsset().GetConfigSoup().GetNamedSoup("mesh-table");
+		bool hasLine = mt.GetIndexForNamedTag("line") >= 0;
+		bool hasFans = mt.GetIndexForNamedTag("fans") >= 0;
+		//bool hasLamp = mt.GetIndexForNamedTag("lamp") >= 0 or mt.GetIndexForNamedTag("lamp01") >= 0;
+		//bool simpleDoors = !hasFans and !(hasLine and hasLamp);
+		bool simpleDoors = !hasFans and !hasLine;
+		if (!simpleDoors) simpleDoors = !HasDoorFlash(mt);
+		s.SetNamedTag("simpleDoors", simpleDoors);
+		cache.SetNamedSoup(id, s);
+		return simpleDoors;
 	}
 
 	public bool TrainHasDoors(Train train, int side) 
@@ -1368,7 +1377,8 @@ class CyriScriptPrimary isclass Library {
 		}
 	}
 
-	void Setsixmesh(void) {
+	void Setsixmesh(void) 
+	{
 		if (!attached6) {return;}
 		int n;
 		string mesh;
@@ -1388,7 +1398,7 @@ class CyriScriptPrimary isclass Library {
 		float pos = vehicle.GetMeshAnimationFrame(p_meshName);
 		if (pos < 10) return; //already closed
 
-		if (!U.VehicleHasInteriorM(vehicle))
+		if (U.HasSimpleDoors(vehicle))
 			vehicle.SetMeshAnimationFrame(p_meshName, 70.0);
 //		vehicle.SetMeshAnimationFrame(p_meshName, 60.0); //resolve delay 1 sec on back door animation
 		vehicle.SetDoorAnimationState(p_meshName, false);

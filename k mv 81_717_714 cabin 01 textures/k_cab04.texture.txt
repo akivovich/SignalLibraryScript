@@ -1,0 +1,2 @@
+Primary=textures/cab/k_cab04.tga
+Tile=st

@@ -8,8 +8,9 @@ include "Tablo.gs"
 
 class CyriScriptSecondary isclass Locomotive 
 {
-	define int REVERSER_FORWARD = 2;
-	
+	define int REVERSER_FORWARD = 2;	
+	define int DCCMode = 1; //driver model
+
 	Library A;
 	GSObject[] Objects;
 	string[] Strings;
@@ -34,7 +35,7 @@ class CyriScriptSecondary isclass Locomotive
 	bool  m_hasFans, m_hasLine, m_hasHdlight, m_hasBelight;
 	bool  m_electro = false;	
 	bool  m_main; //один из вагонов (любой), который управляет табло во всём составе
-	bool  m_simpleMode = true, m_fary, m_faryRev, m_salon;	
+	bool  m_fary, m_faryRev, m_salon;	
 	bool  m_hasTablo;
 	int   m_tabloMaxLen, m_mainTabloMonitor = 0;
 	bool  m_staticTablo;
@@ -83,7 +84,8 @@ class CyriScriptSecondary isclass Locomotive
 	
 	public bool IsSimpleMode()
 	{
-		return m_simpleMode;
+		int model = GetMyTrain().GetPhysicsModel();
+		return model == DCCMode;
 	}
 		
 	public bool IsElectroOn()
@@ -233,11 +235,6 @@ class CyriScriptSecondary isclass Locomotive
 	void OnCoupled(Message msg)
 	{
 		if (me == msg.src) SetDiscAttach();
-	}
-	
-	void OnDriverModule(Message msg)
-	{
-		m_simpleMode = true;
 	}
 	
 	void MessageHandler(Message msg) {
@@ -658,7 +655,7 @@ Interface.Print("SetProperties:electromanager="+m_electro);
 		bool light1 = false;
 		if (light)
 		{
-			if (!m_simpleMode and !m_faryRev and GetEngineSetting("reverser") != REVERSER_FORWARD) 
+			if (!IsSimpleMode() and !m_faryRev and GetEngineSetting("reverser") != REVERSER_FORWARD) 
 				light = false;
 			else if (GetMyTrain().GetHighBeams())
 				light1 = light;
@@ -671,10 +668,10 @@ Interface.Print("SetProperties:electromanager="+m_electro);
 			if (light1) texture1 = k_hlight01;
 			else		texture1 = null;
 			SetFXCoronaTexture ("fwhdlight-0",texture);
-			SetFXCoronaTexture ("fwhdlight-1",texture);
-			SetFXCoronaTexture ("fwhdlight-2",texture1);
-			SetFXCoronaTexture ("fwhdlight-3",texture1);
-			SetFXCoronaTexture ("fwhdlight-4",texture1);
+			SetFXCoronaTexture ("fwhdlight-1",texture1);
+			SetFXCoronaTexture ("fwhdlight-2",texture);
+			SetFXCoronaTexture ("fwhdlight-3",texture);
+			SetFXCoronaTexture ("fwhdlight-4",texture);
 			SetFXCoronaTexture ("fwhdlight-5",texture1);
 			SetFXCoronaTexture ("fwhdlight-6",texture1);
 			SetFXCoronaTexture ("fwhdlight-7",texture1);
@@ -685,14 +682,15 @@ Interface.Print("SetProperties:electromanager="+m_electro);
 			else		texture = null;
 			if (light1) texture1 = k_hlight02;
 			else		texture1 = null;
-			SetFXCoronaTexture ("fwhdlight-0",texture);
-			SetFXCoronaTexture ("fwhdlight-1",texture);
-			SetFXCoronaTexture ("fwhdlight-2",texture1);
-			SetFXCoronaTexture ("fwhdlight-3",texture1);
-			SetFXCoronaTexture ("fwhdlight-4",texture1);
-			SetFXCoronaTexture ("fwhdlight-5",texture1);
-			SetFXCoronaTexture ("fwhdlight-6",texture1);
-			SetFXCoronaTexture ("fwhdlight-7",texture1);		}
+			SetFXCoronaTexture ("fbhdlight-0",texture);
+			SetFXCoronaTexture ("fbhdlight-1",texture1);
+			SetFXCoronaTexture ("fbhdlight-2",texture);
+			SetFXCoronaTexture ("fbhdlight-3",texture);
+			SetFXCoronaTexture ("fbhdlight-4",texture);
+			SetFXCoronaTexture ("fbhdlight-5",texture1);
+			SetFXCoronaTexture ("fbhdlight-6",texture1);
+			SetFXCoronaTexture ("fbhdlight-7",texture1);
+		}
 	}
 	
 	void SetBHDlight(bool light)
@@ -700,7 +698,7 @@ Interface.Print("SetProperties:electromanager="+m_electro);
 		bool light1 = false;
 		if (light)
 		{
-			if (!m_simpleMode and !m_faryRev and GetEngineSetting("reverser") != REVERSER_FORWARD)
+			if (!IsSimpleMode() and !m_faryRev and GetEngineSetting("reverser") != REVERSER_FORWARD)
 				light = false;
 			else if (GetMyTrain().GetHighBeams())
 				light1 = light;
@@ -713,10 +711,10 @@ Interface.Print("SetProperties:electromanager="+m_electro);
 			if (light1) texture1 = k_hlight01;
 			else		texture1 = null;
 			SetFXCoronaTexture ("bwhdlight-0",texture);
-			SetFXCoronaTexture ("bwhdlight-1",texture);
+			SetFXCoronaTexture ("bwhdlight-1",texture1);
 			SetFXCoronaTexture ("bwhdlight-2",texture);
 			SetFXCoronaTexture ("bwhdlight-3",texture);
-			SetFXCoronaTexture ("bwhdlight-4",texture1);
+			SetFXCoronaTexture ("bwhdlight-4",texture);
 			SetFXCoronaTexture ("bwhdlight-5",texture1);
 			SetFXCoronaTexture ("bwhdlight-6",texture1);
 			SetFXCoronaTexture ("bwhdlight-7",texture1);
@@ -728,10 +726,10 @@ Interface.Print("SetProperties:electromanager="+m_electro);
 			if (light1) texture1 = k_hlight02;
 			else		texture1 = null;
 			SetFXCoronaTexture ("bbhdlight-0",texture);
-			SetFXCoronaTexture ("bbhdlight-1",texture);
+			SetFXCoronaTexture ("bbhdlight-1",texture1);
 			SetFXCoronaTexture ("bbhdlight-2",texture);
 			SetFXCoronaTexture ("bbhdlight-3",texture);
-			SetFXCoronaTexture ("bbhdlight-4",texture1);
+			SetFXCoronaTexture ("bbhdlight-4",texture);
 			SetFXCoronaTexture ("bbhdlight-5",texture1);
 			SetFXCoronaTexture ("bbhdlight-6",texture1);
 			SetFXCoronaTexture ("bbhdlight-7",texture1);
@@ -746,8 +744,9 @@ Interface.Print("SetProperties:electromanager="+m_electro);
 		bool headlight = train.GetHeadlightState(),
 			 beams = train.GetHighBeams();
 		bool revForward;
+		bool simpleMode = IsSimpleMode();
 		
-		if (!m_simpleMode) 
+		if (!simpleMode) 
 		{			
 			revForward = GetEngineSetting("reverser") == REVERSER_FORWARD;
 			if (me == train.GetFrontmostLocomotive())
@@ -801,13 +800,13 @@ Interface.Print("SetProperties:electromanager="+m_electro);
 			if (direction)
 			{
 				if (m_CabsMy == 2) SetBacklights(headlight);
-				SetFrontlights((m_simpleMode and m_electro and !headlight) or (!m_simpleMode and !revForward and headlight));
+				SetFrontlights((simpleMode and m_electro and !headlight) or (!simpleMode and !revForward and headlight));
 				if (m_hasHdlight)  SetFHDlight(headlight);
 			}
 			else
 			{
 				SetFrontlights(headlight);
-				if (m_CabsMy == 2)	SetBacklights((m_simpleMode and m_electro and !headlight) or (!m_simpleMode and !revForward and headlight));
+				if (m_CabsMy == 2)	SetBacklights((simpleMode and m_electro and !headlight) or (!simpleMode and !revForward and headlight));
 				if (m_hasHdlight)	SetBHDlight(headlight);
 			}
 			//SetDiscAttach(0,false);
@@ -815,8 +814,8 @@ Interface.Print("SetProperties:electromanager="+m_electro);
 		}
 		else if (pos == 1) //первый вагон
 		{
-			bool frontWhite = (m_simpleMode and headlight) or (!m_simpleMode and m_electro and m_fary and revForward and !m_faryRev);
-			bool frontRed   = (m_simpleMode and m_electro and !headlight) or (!m_simpleMode and m_electro and m_fary and (!revForward or m_faryRev or beams));
+			bool frontWhite = (simpleMode and headlight) or (!simpleMode and m_electro and m_fary and revForward and !m_faryRev);
+			bool frontRed   = (simpleMode and m_electro and !headlight) or (!simpleMode and m_electro and m_fary and (!revForward or m_faryRev));
 
 			if (direction)
 			{
@@ -911,9 +910,9 @@ Interface.Print("SetProperties:electromanager="+m_electro);
 				SetMeshVisible("display-0-off", true, 0.0);
 				SetMeshVisible("display-0-on", false, 0.0);
 			}
-//			Print("PerformDisc:direction="+direction+",headlight="+headlight+",m_simpleMode="+m_simpleMode+",m_fary="+m_fary);	
-			bool tailWhite = (m_simpleMode and headlight) or (!m_simpleMode and m_electro and m_fary and m_faryRev);
-			bool tailRed   = (m_simpleMode and m_electro and m_fary) or (!m_simpleMode and m_electro and m_fary and !m_faryRev);
+//			Print("PerformDisc:direction="+direction+",headlight="+headlight+",simpleMode="+simpleMode+",m_fary="+m_fary);	
+			bool tailWhite = !simpleMode and m_electro and m_fary and m_faryRev;
+			bool tailRed   = (simpleMode and m_electro) or (!simpleMode and m_electro and m_fary and !m_faryRev);
 			if (direction)
 			{
 				if (m_hasHdlight) SetFHDlight(tailWhite);
@@ -1377,8 +1376,10 @@ Interface.Print("SetProperties:electromanager="+m_electro);
 				bool headlight;
 				float time = World.GetGameTime();				
 				
-				if (m_simpleMode) headlight = GetMyTrain().GetHeadlightState();
-				else 			  headlight = m_salon;				
+				if (IsSimpleMode()) 
+					headlight = GetMyTrain().GetHeadlightState();
+				else
+					headlight = m_salon;				
 				
 				if (headlight and m_electro)
 				{
@@ -1452,8 +1453,6 @@ Interface.Print("SetProperties:electromanager="+m_electro);
 			Strings[1] = cmd;
 			A.LibraryCall("Message",Strings,Objects);
 		}
-		else if (cmd == "simple_on")  m_simpleMode = true;
-		else if (cmd == "simple_off") m_simpleMode = false;
 		else if (cmd == "electro_on")	SetElectroSupply(true);
 		else if (cmd == "electro_off")	SetElectroSupply(false);
 		else if (cmd == "fary_on")	  { m_fary = true;  m_faryRev = false; }
@@ -1825,7 +1824,6 @@ Interface.Print("OnCabinCommand:msg.minor="+msg.minor);
 		AddHandler(me,"Locomotive","ShowDriver","OnShowDriver");
 		AddHandler(me,"Locomotive","HideDriver","OnShowDriver");
 		AddHandler(me,"SetProperty", null, "SetProperty");
-		AddHandler(me, "DriverModule", "DCC-Panel-Created", "OnDriverModule");
 		AddHandler(me, "Vehicle", "Coupled", "OnCoupled");
 		AddHandler(me, "Vehicle", "Decoupled", "OnDiscAttach");
 		AddHandler(me, "Vehicle", "DiscAttach", "OnDiscAttach");

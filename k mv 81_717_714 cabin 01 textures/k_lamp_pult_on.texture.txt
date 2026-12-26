@@ -1,0 +1,2 @@
+Primary=textures/lamp/k_pult_on.jpg
+Tile=st
